@@ -1,7 +1,7 @@
 // Progress: how each lift is going, where it is heading, what to try next, and retests.
 import { EX, HISTORY, RETESTS } from './data.js';
 import { S, slot } from './state.js';
-import { on, root, push, refresh, sheet, closeSheet, toast, esc, ic, link, mmss, plural, target } from './ui.js';
+import { on, root, push, refresh, sheet, closeSheet, toast, esc, ic, link, menuButton, mmss } from './ui.js';
 import { pathOf, ladder, place, nextOf, nextText, shift, startAt, stepText, tips, forecast, foretest, owned, bellAfter } from './paths.js';
 import { openSwap, swapItem } from './today.js';
 import { startWorkout } from './workout.js';
@@ -29,13 +29,10 @@ export function relevel() {
 }
 
 /* ---------- next steps ---------- */
-/** Rows for Today and Progress. Only what needs a decision. */
-export function tipRows() {
-  const t = tips(); if (!t.length) return '';
-  return `<h3 class="sec">Next steps</h3><ul class="list">${t.map((x) => (x.kind === 'new' ? link({ label: `Try ${EX[x.to.ex].name}`, sub: `You have reached the top of ${EX[x.ex].name} with what you own`, act: `tryIt:${x.ex}` })
-    : x.kind === 'stuck' ? link({ label: `${EX[x.ex].name} is stuck`, sub: `Missed ${S.miss[x.ex]} times at ${levelText(x.ex, x.l)}`, act: `stuck:${x.ex}` })
-      : link({ label: `${EX[x.ex].name} needs more weight`, sub: `A ${bellAfter(owned().pop()) || 'heavier'} kg kettlebell is the next step`, act: `lift:${x.ex}` }))).join('')}</ul>`;
-}
+export const tipRow = (x) => (x.kind === 'new' ? link({ label: `Try ${EX[x.to.ex].name}`, sub: `You have reached the top of ${EX[x.ex].name} with what you own`, act: `tryIt:${x.ex}` })
+  : x.kind === 'stuck' ? link({ label: `${EX[x.ex].name} is stuck`, sub: `Missed ${S.miss[x.ex]} times at ${levelText(x.ex, x.l)}`, act: `stuck:${x.ex}` })
+    : link({ label: `${EX[x.ex].name} needs more weight`, sub: `A ${bellAfter(owned().pop()) || 'heavier'} kg kettlebell is the next step`, act: `lift:${x.ex}` }));
+const tipsScreen = { title: 'Suggestions', large: true, body: () => { const t = tips(); return t.length ? `<ul class="list" style="margin-top:12px">${t.map(tipRow).join('')}</ul><p class="foot" style="margin-top:10px">Nothing changes unless you choose it.</p>` : '<p class="lede">Nothing to decide right now.</p>'; } };
 on({
   tryIt(ex) {
     const l = S.level[ex]; const r = nextOf({ ex, ...l, ...(l?.kg ? {} : { kg: EX[ex].kg }) }); const step = r.kind === 'new' ? r.step : ladder(ex).find((s) => s.stage > ladder(ex)[place({ ex, ...l }, ladder(ex))].stage && s.ex !== ex); if (!step) return;
@@ -50,7 +47,7 @@ on({
   seeEx: (id) => { closeSheet(true); if (S.active && document.querySelector('.full')) { toast(EX[id].cue); return; } import('./library.js').then((m) => push(m.exerciseScreen(id))); },
   stuck(ex) {
     const l = S.level[ex] || startAt(ex); const lad = ladder(ex); const i = place({ ex, ...l }, lad); const back = lad.slice(0, i).filter((s) => s.ex === ex); const light = back.filter((s) => s.kg && s.kg < l.kg).pop(); const fewer = back.filter((s) => s.kg === lad[i].kg && s.n < l.n).pop();
-    sheet({ title: 'Change something', body: () => `<p class="gf">You missed ${esc(EX[ex].name)} three times at ${esc(levelText(ex, l))}. It happens. What would you like to change?</p>
+    sheet({ title: 'What next?', body: () => `<p class="gf">You missed ${esc(EX[ex].name)} three times at ${esc(levelText(ex, l))}. It happens. What would you like to change?</p>
       <ul class="list" style="margin-top:14px">${light ? link({ label: 'Go lighter', sub: `${stepText(light)}, then build back up`, act: `unstick:${ex}:${lad.indexOf(light)}` }) : ''}${fewer ? link({ label: 'Fewer reps', sub: `${stepText(fewer)}, same weight`, act: `unstick:${ex}:${lad.indexOf(fewer)}` }) : ''}${link({ label: 'Swap it', sub: 'A different exercise for the same muscles', act: `unswap:${ex}` })}${link({ label: 'Keep trying', sub: `Stay at ${levelText(ex, l)}`, act: `keep:${ex}` })}</ul><p class="gf">Nothing changes unless you choose it.</p>` });
   },
   unstick(ex, i) { const s = ladder(ex)[i]; setLevel(ex, { sets: S.level[ex]?.sets || s.sets, n: s.n, ...(s.kg ? { kg: s.kg } : {}), ...(s.note ? { note: s.note } : {}) }); S.miss[ex] = 0; closeSheet(true); toast(`Next time: ${stepText(s)}`); refresh(); },
@@ -104,10 +101,14 @@ on({
   testGo: (id) => { const t = RETESTS.find((x) => x[1] === id); startWorkout({ id: 'retest', name: `Retest: ${t[0]}`, items: [{ r: 'warmup' }, { ex: id, sets: 1, n: t[3], why: `Best so far is ${show(id, t[3])}` }] }); },
 });
 
+const testsScreen = { title: 'Retests', large: true, body: () => `<p class="lede">Next in week 8, then at the end of the block</p><ul class="list" style="margin-top:12px">${RETESTS.filter(([, id]) => !S.teen || id !== 'row2k').map(([n, id, a, b]) => link({ label: n, sub: `${show(id, a)}, now ${show(id, b)}`, act: `test:${id}` })).join('')}</ul>` };
+const balanceScreen = { title: 'This week\'s balance', large: true, body: () => `<div class="bal" style="margin-top:20px">${S.balance.map(([n, a, b, t]) => `<div><div class="top"><span>${n}</span><span class="dim">${t}</span></div><div class="track"><i style="width:${(100 * a) / b}%"></i></div></div>`).join('')}</div>` };
+on({ tipsAll: () => push(tipsScreen), tests: () => push(testsScreen), balance: () => push(balanceScreen) });
+
 root('progress', {
-  title: 'Progress', large: true,
-  body: () => `<p class="lede">Since week 1</p>${tipRows()}
-  <h3 class="sec">Main lifts</h3><ul class="list">${Object.entries(HISTORY).map(([id, h]) => { const f = forecast(id); const b = h[h.length - 1]; return link({ label: EX[id].name, sub: `${h[0][1]} kg × ${h[0][2]}, now ${b[1]} kg × ${b[2]}${f ? `. In 6 months, about ${f.rows[1].kg} kg` : ''}`, act: `lift:${id}` }); }).join('')}</ul>
-  <h3 class="sec">Retests</h3><ul class="list">${RETESTS.filter(([, id]) => !S.teen || id !== 'row2k').map(([n, id, a, b]) => link({ label: n, sub: `${show(id, a)}, now ${show(id, b)}`, act: `test:${id}` })).join('')}</ul><p class="foot" style="margin-top:10px">Next retests in week 8, then at the end of the block.</p>
-  <h3 class="sec">Everything you have done</h3><ul class="list">${link({ label: 'Past weeks', sub: 'Every session, week by week', act: 'weeks' })}</ul>`,
+  title: 'Progress', large: true, actions: menuButton,
+  body: () => { const t = tips(); return `<p class="lede">Now, and in 6 months at this pace</p>
+  <ul class="list" style="margin-top:12px">${Object.entries(HISTORY).map(([id, h]) => { const f = S.teen ? null : forecast(id); const b = h[h.length - 1]; return link({ label: EX[id].name, sub: `${b[1]} kg × ${b[2]} now${f ? `, about ${f.rows[1].kg} kg in 6 months` : ''}`, act: `lift:${id}` }); }).join('')}</ul>
+  ${t.length ? `<h3 class="sec">Next step</h3><ul class="list">${tipRow(t[0])}${t.length > 1 ? link({ label: `${t.length - 1} more`, act: 'tipsAll' }) : ''}</ul>` : ''}
+  <h3 class="sec">Look closer</h3><ul class="list">${link({ label: 'Retests', sub: 'Next in week 8', act: 'tests' })}${link({ label: 'This week\'s balance', sub: `${S.balance.reduce((n, x) => n + (x[1] >= x[2] ? 1 : 0), 0)} of ${S.balance.length} complete`, act: 'balance' })}${link({ label: 'Past weeks', sub: 'Every session you have done', act: 'weeks' })}</ul>`; },
 });

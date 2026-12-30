@@ -4,8 +4,8 @@ Design only. Nothing is saved, there is no service worker and no plan engine. Al
 
 Open `index.html` through any local web server (the drawings are loaded with `fetch`, so opening the file directly will not work).
 
-- Tap the profile button, then "Screens to review", for every screen and for the text size and appearance controls.
-- `#workout`, `#swap`, `#build`, `#make`, `#equipment`, `#library`, `#exercise`, `#block` and `#setup` at the end of the address open a screen directly.
+- Tap the menu (top right), then "Screens to review", for every screen and for the text size control.
+- `#workout`, `#swap`, `#build`, `#make`, `#equipment`, `#library`, `#exercise`, `#plan`, `#progress`, `#lift`, `#menu`, `#backup`, `#finished`, `#block` and `#setup` at the end of the address open a screen directly.
 
 ## Design decisions
 **Type.** The system font. On iPhone the base size follows the phone's text size setting. Text styles follow Apple's scale: large title 34, title 28 and 22, body 17, secondary 15, small 13. Titles grow more slowly than body text, as they do on iPhone. The workout numbers are the largest thing on any screen.
@@ -14,7 +14,9 @@ Open `index.html` through any local web server (the drawings are loaded with `fe
 
 **Colour.** iPhone system greys, plus one accent for the main action, selection and progress. Status is never shown by colour alone. Red is for destructive actions only. The drawings keep their own colours.
 
-**Navigation.** Four tabs: Today, Plan, Library, Progress. Detail slides in from the right, and swiping from the left edge goes back. Picking and swapping happen in sheets. Workout and first-time setup are full screen. Questions are centred pop-ups that all match.
+**Workout flow.** Warm-ups, stretches and strength holds run and move on by themselves, with 5 to 10 seconds to get ready. Reps are always logged by hand. Timers wait while a menu is open. It can be turned off.
+
+**Navigation.** Three tabs: Today, Plan, Progress. One menu in the same corner of each tab holds exercises, equipment, goals, sounds, appearance and backup. The + on Today is for extra sessions. The "..." button only changes what is on screen. Detail slides in from the right, and swiping from the left edge goes back. Picking and swapping happen in sheets. Workout and first-time setup are full screen. Questions are centred pop-ups that all match.
 
 ## Files
 - `css/app.css`: tokens first, then components

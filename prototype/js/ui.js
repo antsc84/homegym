@@ -15,6 +15,7 @@ const P = {
   today: '<rect x="4" y="5" width="16" height="15" rx="3.500"/><path d="M4 9.800h16M8.500 3v3.500M15.500 3v3.500"/><path d="M8.600 14.800h.01" stroke-width="3.200"/>',
   plan: '<path d="M9.500 6.500H20M9.500 12H20M9.500 17.500H20"/><path d="M4.800 6.500h.01M4.800 12h.01M4.800 17.500h.01" stroke-width="3"/>',
   library: '<path d="M8 7.500v9M4.800 9.500v5M16 7.500v9M19.200 9.500v5M8 12h8"/>', progress: '<path d="M4 18.500 9.500 12l4 3.500L20 7"/><path d="M15.500 6.500H20V11"/>',
+  undo: '<path d="M8.500 5 4.500 9l4 4"/><path d="M5 9h9a5.500 5.500 0 0 1 0 11h-3"/>', prev: '<path d="M18 6v12l-8.500-6z"/><path d="M6.500 6v12"/>', next: '<path d="M6 6v12l8.500-6z"/><path d="M17.500 6v12"/>',
   list: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 export const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
@@ -38,8 +39,8 @@ export const run = (s, el) => { const [n, ...a] = s.split(':'); if (actions[n]) 
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-do]'); if (el && !el.disabled) run(el.dataset.do, el); });
 
 /* ---------- tabs and pushed screens ---------- */
-const TABS = [['today', 'Today'], ['plan', 'Plan'], ['library', 'Library'], ['progress', 'Progress']];
-const roots = {}; const stacks = { today: [], plan: [], library: [], progress: [] };
+const TABS = [['today', 'Today'], ['plan', 'Plan'], ['progress', 'Progress']];
+const roots = {}; const stacks = { today: [], plan: [], progress: [] };
 let tab = 'today'; let app;
 export const root = (name, def) => { roots[name] = def; };
 
@@ -131,6 +132,8 @@ export function openFull(def) {
 export function closeFull() {
   const f = layers.full; if (!f) return; layers.full = null; f.el.classList.add('closing'); setTimeout(() => f.el.remove(), 290); refresh(); inertAll();
 }
+/** True while a sheet or pop-up is open, so timers can wait. */
+export const covered = () => !!(layers.sheets.length || layers.pop);
 export const fullEl = () => layers.full?.el;
 
 /** Sheet: { title, body(), bar(), tall, left, right }. */
@@ -189,6 +192,8 @@ document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if
 let tt; export function toast(t) { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; app.append(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 2400); }
 
 /* ---------- shared pieces ---------- */
+/** The one menu, in the same corner of every tab. */
+export const menuButton = () => `<button class="ib" data-do="mainMenu" aria-label="Menu">${ic('list')}</button>`;
 export const seg = (label, opts, val, act) => `<div class="seg" role="radiogroup" aria-label="${esc(label)}">${opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<button role="radio" aria-checked="${String(v) === String(val)}" data-do="${act}:${v}">${esc(l)}</button>`; }).join('')}</div>`;
 export const pick = ({ label, sub, on: sel, act, extra = '' }) => `<li><button class="row ${sel ? 'on' : ''}" role="checkbox" aria-checked="${!!sel}" data-do="${act}"><span class="g"><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${extra}<span class="mark">${ic('check')}</span></button></li>`;
 export const radio = ({ label, sub, on: sel, act }) => `<li><button class="row" role="radio" aria-checked="${!!sel}" data-do="${act}"><span class="g"><span class="${sel ? 'b' : ''}">${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${sel ? ic('check', 'tick') : '<span style="width:22px"></span>'}</button></li>`;

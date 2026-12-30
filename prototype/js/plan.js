@@ -1,7 +1,7 @@
 // The plan beyond this week: any week, the year ahead, time off, and shorter sessions.
 import { EX, HISTORY, RETESTS } from './data.js';
 import { S, slot, have } from './state.js';
-import { on, root, push, pop, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, radio, itemName, target, minutes, plural } from './ui.js';
+import { on, root, push, pop, refresh, sheet, closeSheet, menu, ask, toast, esc, link, menuButton, radio, itemName, target, minutes, plural } from './ui.js';
 import { shift, startAt } from './paths.js';
 import { dayStatus, dayScreen } from './today.js';
 import { FOCI, K, proposed } from './block.js';
@@ -15,6 +15,7 @@ export const blockStart = (n) => dmy(dt(n));
 const where = (n) => (n >= S.nextFrom ? { b: 2, w: n - S.nextFrom + 1 } : { b: 1, w: n });
 const light = (n) => { const { b, w } = where(n); return b === 1 ? [4, 8].includes(w) : w % 4 === 0; };
 const tests = (n) => [8, 12].includes(where(n).w);
+export const weekDays = () => S.week.filter((s) => !['rest', 'optional'].includes(s.status)).length;
 const lastWeek = () => S.nextFrom + 11;
 const halve = (it) => (it.ex && !it.iv && EX[it.ex].unit !== 'min' ? { ...it, sets: Math.max(1, Math.ceil((it.sets ?? EX[it.ex].sets) / 2)), light: true } : it.iv ? { ...it, iv: [Math.ceil(it.iv[0] / 2), it.iv[1], it.iv[2]] } : it);
 const IV = (w) => (w <= 4 ? [10, 20, 100] : w <= 8 ? [8, 60, 60] : [4, 240, 180]);
@@ -92,12 +93,12 @@ function cut(items, m) {
 }
 
 /* ---------- the Plan tab ---------- */
+const yearScreen = { title: 'The year ahead', large: true, body: () => `<ul class="list" style="margin-top:12px">${yearList()}</ul><p class="foot" style="margin-top:10px">Suggested from what you have done. Each block ends with retests and a look back, and you choose the next one.</p>` };
+on({ year: () => push(yearScreen) });
 root('plan', {
-  title: 'Plan', large: true, actions: () => `<button class="ib" data-do="planMenu" aria-label="Plan options">${ic('more')}</button>`,
+  title: 'Plan', large: true, actions: menuButton,
   body: () => `<p class="lede">${FOCI[S.year[0].focus][0]} block, week ${NOW} of ${S.nextFrom - 1}</p>${S.paused ? `<div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div><p class="foot">Paused. The weeks wait for you.</p>` : ''}
-  <div class="block12" role="img" aria-label="Week ${NOW} of ${S.nextFrom - 1}. ${S.nextFrom > 8 ? 'Weeks 4 and 8 are' : 'Week 4 was'} lighter.">${Array.from({ length: S.nextFrom - 1 }, (_, i) => `<i class="${i < NOW ? 'on' : ''} ${light(i + 1) ? 'l' : ''}"></i>`).join('')}</div><p class="foot">Short bars are lighter weeks.</p>
-  <h3 class="sec">This week</h3><ul class="list">${S.week.map((s) => link({ label: s.name, sub: dayStatus(s), act: `openDay:${s.id}` })).join('')}</ul>
-  <h3 class="sec">Other weeks</h3><ul class="list">${link({ label: 'Next week', sub: about(NOW + 1), act: `week:${NOW + 1}` })}${link({ label: 'All weeks', sub: 'Look back, or see what is coming', act: 'weeks' })}</ul>
-  <h3 class="sec">Balance</h3><div class="bal">${S.balance.map(([n, a, b, t]) => `<div><div class="top"><span>${n}</span><span class="dim">${t}</span></div><div class="track"><i style="width:${(100 * a) / b}%"></i></div></div>`).join('')}</div>
-  <h3 class="sec">The year ahead</h3><ul class="list">${yearList()}</ul><p class="foot" style="margin-top:10px">Suggested from what you have done. Each block ends with retests and a look back, and you choose the next one.</p>`,
+  <div class="block12" role="img" aria-label="Week ${NOW} of ${S.nextFrom - 1}. ${S.nextFrom > 8 ? 'Weeks 4 and 8 are' : 'Week 4 was'} lighter.">${Array.from({ length: S.nextFrom - 1 }, (_, i) => `<i class="${i < NOW ? 'on' : ''} ${light(i + 1) ? 'l' : ''}"></i>`).join('')}</div>
+  <h3 class="sec" style="margin-top:24px">This week</h3><ul class="list">${S.week.filter((s) => s.status !== 'rest').map((s) => link({ label: s.name, sub: dayStatus(s), act: `openDay:${s.id}` })).join('')}</ul>
+  <h3 class="sec">Coming up</h3><ul class="list">${link({ label: 'Next week', sub: about(NOW + 1), act: `week:${NOW + 1}` })}${link({ label: 'All weeks', sub: 'Look back, or further ahead', act: 'weeks' })}${link({ label: 'The year ahead', sub: `Next block: ${FOCI[S.year[1].focus][0].toLowerCase()}`, act: 'year' })}${link({ label: S.paused ? 'Restart or change the plan' : 'Pause or change the plan', sub: 'Time off, or a new focus', act: 'planMenu' })}</ul>`,
 });

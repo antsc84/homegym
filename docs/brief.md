@@ -9,7 +9,7 @@ One app that plans and guides all home training: strength, VO2 max, endurance an
 
 ## Decisions made (30 December 2026)
 1. **For the owner and family only.** Installed from GitHub Pages like the current app. Web app. No accounts.
-2. **Each person uses their own phone with their own plan.** Setup asks goals, level, days a week, session length and equipment.
+2. **Each person uses their own phone with their own plan.** Setup asks three things: who it is for, the goal, and days, session length and equipment. Levels start easy and follow what is logged, or come from the current app's backup.
 3. **Adults and teenagers.** Teen setup: technique first, lighter loads, no max-effort tests, no body weight or waist tracking. Ask only "adult or teen", never a date of birth.
 4. **A set plan, plus "Make me a session"** for days that do not go to plan (time available, equipment, focus).
 5. **Equipment owned:** kettlebells 8, 10, 12, 16, 20 kg (one each), pull-up bar, full set of assistance bands, resistance bands, fabric mini bands, suspension trainer, bench, slant board, rower, air bike, foam roller, Swiss ball, skipping rope. Write and check exercises for these first.
@@ -22,6 +22,10 @@ One app that plans and guides all home training: strength, VO2 max, endurance an
 12. **Every exercise leads somewhere:** more reps, then more weight, then a harder version. At the top of what the equipment allows, the app suggests the next exercise (for example goblet squat, then split squat, then Bulgarian split squat). The person decides when to change.
 13. **Estimates at 3, 6 and 12 months,** if training continues as it has. Shown as a range, slowing over time, labelled as an estimate, and with what is possible on the equipment owned. Not shown before four weeks of results, or for teenagers.
 14. **Built for years:** any past or future week can be opened, a year of blocks is suggested, the plan can be paused, three misses at one level offers a choice, and every session counts, planned or not.
+15. **Workouts run themselves.** Warm-ups, stretches and holds count down and move on. After the last set, the next exercise follows within 10 seconds unless the person taps Wait. Sets of reps are always logged by hand. Back, Pause and Undo stay on screen, and it can be turned off.
+16. **Three tabs and one menu.** Today, Plan and Progress. The menu holds exercises, equipment, goals, sounds, appearance, backup and import. The + on Today is for extra sessions only. The "..." button only changes what is on screen.
+17. **One suggestion at a time,** after the workout and at the top of its section in Progress. Never on Today or in the middle of a workout.
+18. **Never hidden:** Start, Undo, "Short on time?", missed sessions, and a backup reminder on Today when one is due.
 
 ## 2. What the mainstream apps offer
 
@@ -86,7 +90,7 @@ Most sources are store listings, vendor help pages and review blogs, so treat op
 - System font, Dynamic Type sizes, system colours. One accent, used only for the main action and progress.
 - Type and space make the hierarchy, not boxes. Grouped lists rather than a card around everything.
 - One main action per screen. Secondary actions live in a menu or sheet.
-- Four tabs: Today, Plan, Library, Progress. Settings sits behind the profile button.
+- Three tabs: Today, Plan, Progress. Everything else sits behind one menu (decision 16).
 - Sheets for picking and swapping; push for detail. Swipe back always works.
 - Workout mode is its own full-screen space: current set, big numbers, nothing else.
 - Motion explains a change, then stops. Respects Reduce Motion.

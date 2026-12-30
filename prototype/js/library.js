@@ -1,7 +1,7 @@
-// Library, exercise detail and the exercise picker used by the builder.
+// All exercises, exercise detail and the exercise picker used by the builder.
 import { EX, eqText, PATTERNS, HISTORY } from './data.js';
 import { S, slot, have } from './state.js';
-import { $, on, root, push, refresh, sheet, closeSheet, menu, toast, esc, ic, fig, link, pick, target, plural } from './ui.js';
+import { $, on, push, refresh, sheet, closeSheet, menu, toast, esc, ic, fig, link, pick, target, plural } from './ui.js';
 import { openSwap, swapItem, doseText } from './today.js';
 import { pathOf } from './paths.js';
 import { addToWorkout } from './build.js';
@@ -15,8 +15,8 @@ const live = {}; export const onType = (id, fn) => { live[id] = fn; };
 document.addEventListener('input', (e) => { const f = live[e.target.id]; if (!f) return; const { id, selectionStart: p } = e.target; f(e.target.value); refresh(); const n = document.getElementById(id); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(p, p); } catch { /* fine */ } } });
 
 const L = { q: '', p: 'All', every: false };
-root('library', {
-  title: 'Library', large: true,
+export const libraryScreen = {
+  title: 'Exercises', large: true,
   actions: () => `<button class="ib" data-do="libMenu" aria-label="Filter">${ic('more')}</button>`,
   body() {
     const all = Object.values(EX).filter((e) => (L.p === 'All' || e.pattern === L.p) && match(e, L.q));
@@ -25,7 +25,7 @@ root('library', {
     <p class="foot" style="margin-top:10px">${L.every ? 'Every exercise' : `What you can do with your ${S.loc} equipment`}</p>
     ${groups.map((p) => `${L.p === 'All' ? `<h3 class="sec" style="margin-top:24px">${p}</h3>` : ''}<ul class="list">${list.filter((e) => e.pattern === p).map(row).join('')}</ul>`).join('') || `<p style="margin-top:32px">No match.${all.length ? ` ${plural(all.length, 'exercise')} would need other equipment.` : ''}</p>`}`;
   },
-});
+};
 onType('libq', (v) => { L.q = v; });
 const row = (e) => `<li><button class="row" data-do="openEx:${e.id}"><span class="g"><span>${esc(e.name)}</span><span class="sub">${S.never.has(e.id) ? 'Hidden from your plan' : esc(kit(e))}</span></span>${e.fig ? fig(e.fig, 'thumb') : ''}${ic('chev', 'chev')}</button></li>`;
 
@@ -41,7 +41,7 @@ export const exerciseScreen = (id, ctx) => ({
     <h1 class="large">${esc(e.name)}</h1><p style="margin-top:8px">${esc(e.cue)}</p>
     ${it && s.status !== 'done' ? `<h3 class="sec">${s.id === S.today ? 'Today' : s.id === 'made' ? 'This session' : s.day}</h3><p class="num">${esc(target(it))}</p>${it.why ? `<p class="sub">${esc(it.why)}</p>` : ''}<div class="actions" style="margin-bottom:0"><button class="btn" data-do="daySwap:${ctx.slot}:${ctx.i}">Swap exercise</button></div>` : ''}
     <ul class="list" style="margin-top:${it ? 16 : 20}px"><li><a class="row act" href="${video}" target="_blank" rel="noopener"><span class="g">Watch a video</span></a></li>
-    ${[['Works', e.muscles], ['Needs', kit(e)], ['Level', e.level], ...(e.dose ? [['Dose', doseText(e.dose)]] : [])].map(([a, b]) => `<li><div class="row"><span class="g">${a}</span><span class="v">${esc(b)}</span></div></li>`).join('')}
+    ${[['Works', e.muscles], ['Needs', kit(e)], ['Level', e.level], ...(e.dose ? [['Dose', doseText(e.dose, e.id)]] : [])].map(([a, b]) => `<li><div class="row"><span class="g">${a}</span><span class="v">${esc(b)}</span></div></li>`).join('')}
     <li><div class="row"><span class="g"><span>Moving up</span><span class="sub">${esc(e.prog)}</span></span></div></li></ul>
     ${['Cardio', 'Mobility'].includes(e.pattern) ? '' : `<ul class="list" style="margin-top:0;border-top:.5px solid var(--line)">${link({ label: 'Path and forecast', sub: pathOf(e.id).stages.length > 1 ? 'What comes next, and where you could be in a year' : 'Where you could be in a year', act: `lift:${e.id}` })}</ul>`}
     ${e.easier || e.harder ? `<h3 class="sec">Versions</h3><ul class="list">${e.easier ? link({ label: EX[e.easier].name, sub: 'Easier', act: `openEx:${e.easier}` }) : ''}${e.harder ? link({ label: EX[e.harder].name, sub: 'Harder', act: `openEx:${e.harder}` }) : ''}</ul>` : ''}
@@ -50,7 +50,7 @@ export const exerciseScreen = (id, ctx) => ({
 });
 const cid = (id, ctx) => (ctx ? slot(ctx.slot).items[ctx.i].ex : id);
 on({
-  libP: (p) => { L.p = p; refresh(); $('#tab-library .body').scrollTop = 0; }, openEx: (id) => push(exerciseScreen(id)),
+  libP: (p) => { L.p = p; refresh(); $('.tab.on .screen:last-child .body').scrollTop = 0; }, library: () => { closeSheet(true); L.q = ''; push(libraryScreen); }, openEx: (id) => push(exerciseScreen(id)),
   libMenu: () => menu('Show', [['My equipment only', 'libAll:', '', L.every ? '' : 'Showing now'], ['Every exercise', 'libAll:1', '', L.every ? 'Showing now' : '']]), libAll: (v) => { L.every = v === '1'; refresh(); },
   exMenu: (id) => menu(EX[id].name, [['Add to a new workout', `exAdd:${id}`], S.never.has(id) ? ['Show it again', `exBack:${id}`] : ['Never show me this', `neverAsk:${id}`, 'del']]),
   exBack: (id) => { S.never.delete(id); refresh(); toast('Back in your suggestions'); }, exAdd: (id) => addToWorkout(id),

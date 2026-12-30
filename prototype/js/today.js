@@ -1,9 +1,8 @@
 // Today, the shared day view, and swapping.
 import { EX, eqText, ROUTINES } from './data.js';
 import { S, slot, options } from './state.js';
-import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, radio, seg, itemName, target, minutes, plural, mmss } from './ui.js';
+import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, menuButton, radio, seg, itemName, target, minutes, plural, mmss } from './ui.js';
 import { startAt } from './paths.js';
-import { tipRows } from './progress.js';
 import { startWorkout } from './workout.js';
 
 const isDone = (s) => s.status === 'done';
@@ -16,20 +15,20 @@ export const dayStatus = (s) => {
 };
 
 /** One layout for every day: title, status, button and menu in the same place, then the list. */
-export function dayView(s) {
+export function dayView(s, notes = '') {
   if (s.status === 'rest') return `<h2 class="title">Rest day</h2><p class="lede">${s.day}. Nothing planned.</p>`;
   const active = S.active === s.id;
   const btn = isDone(s) ? ['Edit results', `editDone:${s.id}`, ''] : active ? ['Continue', `start:${s.id}`, 'main']
     : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
   return `<h2 class="title">${esc(s.name)}</h2><p class="lede">${dayStatus(s)}</p>
   <div class="actions"><button class="btn ${btn[2]}" data-do="${btn[1]}">${btn[0]}</button><button class="ib disc" data-do="dayMenu:${s.id}" aria-label="More for ${esc(s.name)}">${ic('more')}</button></div>
-  ${!isDone(s) && !active && !s.far && minutes(s.full || s.items) > 20 ? `<button class="btn text" style="margin:-8px 0 2px" data-do="trim:${s.id}">${s.full ? 'Shortened. Change it' : 'Short on time?'}</button>` : ''}  <ul class="list">${s.items.map((it, i) => dayRow(s, it, i)).join('')}</ul>`;
+  ${!isDone(s) && !active && !s.far && minutes(s.full || s.items) > 20 ? `<button class="btn text" style="margin:-8px 0 2px" data-do="trim:${s.id}">${s.full ? 'Shortened. Change it' : 'Short on time?'}</button>` : ''}${notes}<ul class="list">${s.items.map((it, i) => dayRow(s, it, i)).join('')}</ul>`;
 }
 const U = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' };
 function dayRow(s, it, i) {
   const done = isDone(s); const e = EX[it.ex];
   const text = done && Array.isArray(it.got) ? [it.kg ? `${it.kg} kg` : '', it.note, `${e.race ? mmss(it.got[0]) : `${it.got.join(', ')} ${U[e.unit]}`}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it);
-  const extra = done ? it.next : /^(One more|Best)/.test(it.why || '') ? '' : it.why;
+  const extra = done ? it.next : it.why === 'Easier week' ? it.why : '';
   return `<li><button class="row" data-do="openItem:${s.id}:${i}"><span class="g"><span>${esc(itemName(it))}</span><span class="sub num">${esc(text)}</span>${extra ? `<span class="sub">${esc(extra)}</span>` : ''}</span>${done && it.got ? `${ic('check', 'tick')}<span class="sr">Done</span>` : ic('chev', 'chev')}</button></li>`;
 }
 
@@ -41,24 +40,25 @@ const strip = () => `<div class="week" role="tablist" aria-label="This week">${S
 
 root('today', {
   title: 'Today', large: true,
-  actions: () => `<button class="ib" data-do="addMenu" aria-label="New workout">${ic('plus')}</button><button class="ib" data-do="profile" aria-label="Profile and settings">${ic('person')}</button>`,
+  actions: () => `<button class="ib" data-do="addMenu" aria-label="New workout">${ic('plus')}</button>${menuButton()}`,
   body() {
-    if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${extras()}${other()}`;
+    if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
     const s = slot(S.sel); const here = S.week.filter((x) => x.moved === s.id); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
-    return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s)}
+    return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, s.id === S.today ? notes(missed) : '')}
     ${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: x.name, sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}
-    ${s.id === S.today && missed.length ? `<h3 class="sec">Earlier this week</h3><ul class="list">${missed.map((x) => link({ label: x.name, sub: `Missed ${x.day}. Do it, move it or skip it.`, act: `pickDay:${x.id}` })).join('')}</ul>` : ''}
-    ${s.id === S.today ? `${extras()}${tipRows()}${other()}` : ''}`;
+    ${s.id === S.today ? extras() : ''}`;
   },
 });
 const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
-const other = () => `<h3 class="sec">Something else</h3><ul class="list">${link({ label: 'Make me a session', sub: 'Pick a time and a focus', act: 'make' })}${link({ label: 'Build your own', sub: 'Blank, from a template or a past session', act: 'buildStart' })}${S.saved.map((w, i) => link({ label: w.name, sub: `Your workout, about ${w.min} min`, act: `openSaved:${i}` })).join('')}</ul>`;
+/** Only there when something needs you. */
+const backupRow = () => (S.backup > 30 ? `<ul class="list">${link({ label: 'Back up your data', sub: `Last copy ${S.backup} days ago`, act: 'backup' })}</ul>` : '');
+const notes = (missed) => { const l = missed.map((x) => link({ label: `${x.name}, missed ${x.day}`, sub: 'Do it, move it or skip it', act: `pickDay:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
 
 export const dayScreen = (id) => ({ title: slot(id).name, body: () => dayView(slot(id)) });
 on({
   pickDay: (id) => { S.sel = id; showTab('today'); $('#tab-today .body').scrollTop = 0; refresh(); },
   openDay: (id) => push(dayScreen(id)),
-  addMenu: () => menu('New workout', [['Make me a session', 'make', '', 'Pick a time and a focus'], ['Build your own', 'buildStart', '', 'Blank, from a template or a past session']]),
+  addMenu: () => menu('Something extra', [['Make me a session', 'make', '', 'Ready in one tap'], ['Build your own', 'buildStart', '', 'Blank, from a template or a past session'], ...S.saved.map((w, i) => [w.name, `openSaved:${i}`, '', `Your workout, about ${w.min} min`])]),
   start: (id) => startWorkout({ id, name: slot(id).name, items: slot(id).items }),
   dayMenu(id) {
     const s = slot(id); const done = isDone(s);
@@ -78,8 +78,8 @@ on({
 });
 
 const routineScreen = (r) => ({ title: ROUTINES[r].name, large: true, body: () => `<p class="lede">${plural(ROUTINES[r].moves.length, 'move')}, about ${ROUTINES[r].min} min. Guided, with a timer for the holds.</p><div style="height:12px"></div><ul class="list">${ROUTINES[r].moves.map((m) => moveRow(m)).join('')}</ul>` });
-export const doseText = (d) => (typeof d === 'number' ? `${d} sec each side` : d);
-const moveRow = (m) => `<li><button class="row" data-do="openEx:${m}"><span class="g"><span>${esc(EX[m].name)}</span><span class="sub">${esc(doseText(EX[m].dose))}</span></span>${fig(EX[m].fig, 'thumb')}${ic('chev', 'chev')}</button></li>`;
+export const doseText = (d, id) => (typeof d === 'number' ? `${d} sec each ${id === 'slant-board-calf-stretch' ? 'way' : 'side'}` : d);
+const moveRow = (m) => `<li><button class="row" data-do="openEx:${m}"><span class="g"><span>${esc(EX[m].name)}</span><span class="sub">${esc(doseText(EX[m].dose, m))}</span></span>${fig(EX[m].fig, 'thumb')}${ic('chev', 'chev')}</button></li>`;
 
 function editDone(s) {
   sheet({ title: 'Edit results', tall: true, body: () => s.items.map((it, i) => (!Array.isArray(it.got) ? '' : `<p class="gh ${i === 1 ? 'first' : ''}">${esc(itemName(it))}${it.kg ? `, ${it.kg} kg` : ''}</p><ul class="list">${it.got.map((g, j) => `<li><div class="row"><span class="g num">${it.got.length > 1 ? `Set ${j + 1}: ` : ''}<span class="b" style="display:inline">${g}</span> ${U[EX[it.ex].unit]}</span><span class="step" role="group"><button data-do="fix:${s.id}:${i}:${j}:-1" aria-label="Less">${ic('minus')}</button><button data-do="fix:${s.id}:${i}:${j}:1" aria-label="More">${ic('plus')}</button></span></div></li>`).join('')}</ul>`)).join(''),
@@ -107,7 +107,7 @@ function swapSheet() {
 on({
   swapScope: (v) => { sw.scope = v; refresh(); }, swapPick: (id) => { sw.to = id; refresh(); },
   swapDo() { const { to, ex, scope, apply } = sw; closeSheet(); if (scope === 'always') S.always[ex] = to; apply(to, scope); refresh(); toast(scope === 'always' ? `${EX[to].name} from now on` : `${EX[to].name}, this session`); },
-  neverAsk: (id) => ask(`Never show ${EX[id].name}?`, 'It leaves your plan and suggestions. Its history stays, and you can bring it back from the Library.', [['Never show it', `neverDo:${id}`, 'danger'], ['Cancel', null]]),
+  neverAsk: (id) => ask(`Never show ${EX[id].name}?`, 'It leaves your plan and suggestions. Its history stays, and you can bring it back from Exercises in the menu.', [['Never show it', `neverDo:${id}`, 'danger'], ['Cancel', null]]),
   neverDo(id) { S.never.add(id); refresh(); toast('Hidden. Pick what replaces it.'); },
 });
 export const swapItem = (it, to) => { const s = startAt(to); const same = EX[it.ex].unit === EX[to].unit; const { hit, ...x } = s; Object.assign(it, { kg: undefined, note: undefined }, x, { why: S.level[to] ? 'Where you left it' : 'First time: start easy, find your level', last: null }); if (!same) it.iv = undefined; };
