@@ -51,8 +51,8 @@ root('today', {
 });
 const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
 /** Only there when something needs you. */
-const backupRow = () => (S.backup > 30 ? `<ul class="list">${link({ label: 'Back up your data', sub: `Last copy ${S.backup} days ago`, act: 'backup' })}</ul>` : '');
-const notes = (missed) => { const l = missed.map((x) => link({ label: `${x.name}, missed ${x.day}`, sub: 'Do it, move it or skip it', act: `pickDay:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
+const backupRow = () => (S.backup > 30 ? `<ul class="list notes">${link({ label: 'Back up your data', sub: `Last copy ${S.backup} days ago`, act: 'backup' })}</ul>` : '');
+const notes = (missed) => { const l = missed.map((x) => link({ lead: '<i class="ring"></i>', label: `${x.name}, missed ${x.day}`, sub: 'Do it, move it or skip it', act: `pickDay:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
 
 export const dayScreen = (id) => ({ title: slot(id).name, body: () => dayView(slot(id)) });
 on({
