@@ -28,7 +28,7 @@ export function dayView(s) {
 const U = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' };
 function dayRow(s, it, i) {
   const done = isDone(s); const e = EX[it.ex];
-  const text = done && it.got && !it.r ? [it.kg ? `${it.kg} kg` : '', it.note, `${e.race ? mmss(it.got[0]) : `${it.got.join(', ')} ${U[e.unit]}`}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it);
+  const text = done && Array.isArray(it.got) ? [it.kg ? `${it.kg} kg` : '', it.note, `${e.race ? mmss(it.got[0]) : `${it.got.join(', ')} ${U[e.unit]}`}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it);
   const extra = done ? it.next : /^(One more|Best)/.test(it.why || '') ? '' : it.why;
   return `<li><button class="row" data-do="openItem:${s.id}:${i}"><span class="g"><span>${esc(itemName(it))}</span><span class="sub num">${esc(text)}</span>${extra ? `<span class="sub">${esc(extra)}</span>` : ''}</span>${done && it.got ? `${ic('check', 'tick')}<span class="sr">Done</span>` : ic('chev', 'chev')}</button></li>`;
 }
@@ -82,7 +82,7 @@ export const doseText = (d) => (typeof d === 'number' ? `${d} sec each side` : d
 const moveRow = (m) => `<li><button class="row" data-do="openEx:${m}"><span class="g"><span>${esc(EX[m].name)}</span><span class="sub">${esc(doseText(EX[m].dose))}</span></span>${fig(EX[m].fig, 'thumb')}${ic('chev', 'chev')}</button></li>`;
 
 function editDone(s) {
-  sheet({ title: 'Edit results', tall: true, body: () => s.items.map((it, i) => (it.r ? '' : `<p class="gh ${i === 1 ? 'first' : ''}">${esc(itemName(it))}${it.kg ? `, ${it.kg} kg` : ''}</p><ul class="list">${it.got.map((g, j) => `<li><div class="row"><span class="g num">${it.got.length > 1 ? `Set ${j + 1}: ` : ''}<span class="b" style="display:inline">${g}</span> ${U[EX[it.ex].unit]}</span><span class="step" role="group"><button data-do="fix:${s.id}:${i}:${j}:-1" aria-label="Less">${ic('minus')}</button><button data-do="fix:${s.id}:${i}:${j}:1" aria-label="More">${ic('plus')}</button></span></div></li>`).join('')}</ul>`)).join(''),
+  sheet({ title: 'Edit results', tall: true, body: () => s.items.map((it, i) => (!Array.isArray(it.got) ? '' : `<p class="gh ${i === 1 ? 'first' : ''}">${esc(itemName(it))}${it.kg ? `, ${it.kg} kg` : ''}</p><ul class="list">${it.got.map((g, j) => `<li><div class="row"><span class="g num">${it.got.length > 1 ? `Set ${j + 1}: ` : ''}<span class="b" style="display:inline">${g}</span> ${U[EX[it.ex].unit]}</span><span class="step" role="group"><button data-do="fix:${s.id}:${i}:${j}:-1" aria-label="Less">${ic('minus')}</button><button data-do="fix:${s.id}:${i}:${j}:1" aria-label="More">${ic('plus')}</button></span></div></li>`).join('')}</ul>`)).join(''),
     bar: () => '<button class="btn main" data-do="closeSheet">Done</button>' });
 }
 on({ fix(id, i, j, d) { const g = slot(id).items[i].got; g[j] = Math.max(0, g[j] + +d); refresh(); } });
