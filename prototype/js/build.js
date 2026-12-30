@@ -1,8 +1,9 @@
 // Build your own, and "Make me a session".
-import { EX, EQ, EQ1, ROUTINES, KB_SIZES } from './data.js';
-import { S, slot, have } from './state.js';
+import { EX, EQ, EQ1, ROUTINES } from './data.js';
+import { S, slot, have, stepKg } from './state.js';
 import { on, push, pop, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, seg, pick, radio, stepper, itemName, target, minutes, plural, showTab } from './ui.js';
 import { pickExercises, onType } from './library.js';
+import { choose, remember, cardio, DAYS, shortUpper } from './pick.js';
 import { startWorkout } from './workout.js';
 
 const T = {
@@ -38,7 +39,7 @@ const builder = () => ({ title: 'New workout', group: true, always: true,
 document.addEventListener('input', (e) => { if (e.target.id === 'bname') B.name = e.target.value; });
 
 export function openBuilder(name, blocks) { B = { name, blocks }; push(builder()); }
-export function addToWorkout(id) { const p = EX[id].pattern; openBuilder('My workout', [p === 'Mobility' ? { type: 'mobility', items: [{ r: 'fri' }] } : p === 'Cardio' ? (/int$/.test(id) ? mk.intervals(id) : mk.steady(id)) : mk.sets([it(id)])]); }
+export function addToWorkout(id) { const p = EX[id].pattern; openBuilder('My workout', [p === 'Mobility' ? { type: 'mobility', items: [{ r: 'fri' }] } : p === 'Cardio' ? (EX[id].sub === 'VO2 max' ? mk.intervals(id) : mk.steady(id)) : mk.sets([it(id)])]); }
 const fromItems = (items) => { const out = []; for (const x of items) { const c = structuredClone(x); ['got', 'next', 'why', 'last'].forEach((k) => delete c[k]); if (c.r) out.push({ type: c.r === 'warmup' ? 'warmup' : 'mobility', items: [c] }); else if (c.iv) out.push({ type: 'intervals', items: [c] }); else if (EX[c.ex].pattern === 'Cardio') out.push({ type: 'steady', items: [c] }); else { const l = out[out.length - 1]; if (l?.type === 'sets') l.items.push(c); else out.push(mk.sets([c])); } } return out; };
 
 on({
@@ -56,15 +57,15 @@ on({
   bSet(i, k, st, min, d) { const b = B.blocks[i]; b[k] = Math.max(+min, b[k] + st * d); refresh(); },
   bItem(i, j) { const b = B.blocks[i]; const x = b.items[j];
     if (x.r) return sheet({ title: T[b.type][0], body: () => `<ul class="list" role="radiogroup">${Object.entries(ROUTINES).map(([k, r]) => radio({ label: r.name, sub: `${plural(r.moves.length, 'move')}, ${r.min} min`, on: b.items[j].r === k, act: `bRoutine:${i}:${j}:${k}` })).join('')}</ul>`, bar: () => '<button class="btn main" data-do="closeSheet">Done</button>' });
-    const e = EX[x.ex]; const own = KB_SIZES.filter((k) => S.bells[k]); const row = (l, v, act, o) => `<li><div class="row"><span class="g"><span>${l}</span><span class="sub num">${v}</span></span>${stepper(l.toLowerCase(), act, o)}</div></li>`; const n = { reps: 'Reps', sec: 'Seconds', m: 'Metres', min: 'Minutes', rounds: 'Rounds' }[e.unit]; const cardio = e.pattern === 'Cardio';
+    const e = EX[x.ex]; const row = (l, v, act, o) => `<li><div class="row"><span class="g"><span>${l}</span><span class="sub num">${v}</span></span>${stepper(l.toLowerCase(), act, o)}</div></li>`; const n = { reps: 'Reps', sec: 'Seconds', m: 'Metres', min: 'Minutes', rounds: 'Rounds' }[e.unit]; const cardio = e.pattern === 'Cardio';
     return sheet({ title: cardio ? T[b.type][0] : e.name, body: () => `${cardio ? `<ul class="list" role="radiogroup" style="margin-bottom:22px">${Object.values(EX).filter((y) => y.pattern === 'Cardio' && y.sub === EX[x.ex].sub && have(y.id)).map((y) => radio({ label: y.name, on: x.ex === y.id, act: `bMachine:${i}:${j}:${y.id}` })).join('')}</ul>` : ''}<ul class="list">${x.iv ? row('Rounds', x.iv[0], `bIv:${i}:${j}:0:1`) + row('Hard', `${x.iv[1]} sec`, `bIv:${i}:${j}:1:10`) + row('Easy', `${x.iv[2]} sec`, `bIv:${i}:${j}:2:10`)
-      : `${b.type === 'sets' ? row('Sets', x.sets, `bVal:${i}:${j}:sets:1`) : ''}${row(n, `${x.n}${e.side ? ' each side' : ''}`, `bVal:${i}:${j}:n:${{ sec: 5, m: 10, min: 5 }[e.unit] || 1}`)}${x.kg ? row('Weight', `${x.kg} kg`, `bKg:${i}:${j}`, { min: x.kg === own[0], max: x.kg === own[own.length - 1] }) : ''}`}</ul>
+      : `${b.type === 'sets' ? row('Sets', x.sets, `bVal:${i}:${j}:sets:1`) : ''}${row(n, `${x.n}${e.side ? ' each side' : ''}`, `bVal:${i}:${j}:n:${{ sec: 5, m: 10, min: 5 }[e.unit] || 1}`)}${x.kg ? row('Weight', `${x.kg} kg`, `bKg:${i}:${j}`, { min: stepKg(x.ex, x.kg, -1) == null, max: stepKg(x.ex, x.kg, 1) == null }) : ''}`}</ul>
       ${x.iv || cardio ? '' : '<p class="gf">Follows the same rule as your plan: hit every set and it moves up.</p>'}${b.items.length > 1 || !cardio ? `<ul class="list" style="margin-top:22px">${j > 0 ? `<li><button class="row act" data-do="bUp:${i}:${j}"><span class="g">Move up</span></button></li>` : ''}<li><button class="row del" data-do="bRemove:${i}:${j}"><span class="g">Remove</span></button></li></ul>` : ''}`,
     bar: () => '<button class="btn main" data-do="closeSheet">Done</button>' }); },
   bRoutine: (i, j, k) => { B.blocks[i].items[j].r = k; refresh(); }, bMachine: (i, j, id) => { B.blocks[i].items[j].ex = id; refresh(); },
   bIv: (i, j, k, st, d) => { const v = B.blocks[i].items[j].iv; v[k] = Math.max(+st, v[k] + st * d); refresh(); },
   bVal: (i, j, k, st, d) => { const x = B.blocks[i].items[j]; x[k] = Math.max(1, x[k] + st * d); refresh(); },
-  bKg: (i, j, d) => { const x = B.blocks[i].items[j]; const own = KB_SIZES.filter((k) => S.bells[k]); x.kg = own[Math.min(own.length - 1, Math.max(0, own.indexOf(x.kg) + +d))]; refresh(); },
+  bKg: (i, j, d) => { const x = B.blocks[i].items[j]; x.kg = stepKg(x.ex, x.kg, +d) ?? x.kg; refresh(); },
   bUp: (i, j) => { const l = B.blocks[i].items; const [x] = l.splice(+j, 1); l.splice(j - 1, 0, x); closeSheet(); refresh(); }, bRemove: (i, j) => { B.blocks[i].items.splice(+j, 1); if (!B.blocks[i].items.length) B.blocks.splice(+i, 1); closeSheet(); refresh(); },
   bSave: () => { const w = { name: B.name.trim() || 'My workout', min: total(), blocks: structuredClone(B.blocks) }; const k = S.saved.findIndex((x) => x.name === w.name); if (k < 0) S.saved.push(w); else S.saved[k] = w; popToRoot(); showTab('today'); toast('Saved. It is on Today, under Something else.'); },
   bStart: () => startWorkout({ id: 'own', name: B.name.trim() || 'My workout', items: B.blocks.flatMap((b) => b.items.map((x, j) => (perRound(b) ? { ...x, sets: b.rounds, note: `${T[b.type][0]} with ${b.items.filter((_, k) => k !== j).map(itemName).join(', ') || 'one exercise'}` } : b.type === 'emom' ? { ex: 'emom', sets: 1, n: b.min, kg: x.kg, note: `${x.n} ${itemName(x)} each minute` } : x))) }),
@@ -72,34 +73,41 @@ on({
 function addTo(i, fresh) { const b = B.blocks[i]; pickExercises({ done: (ids) => b.items.push(...ids.map((x) => it(x, b.type === 'sets' ? {} : { sets: 1 }))) }); }
 
 /* ---------- make me a session ---------- */
-const M = { min: 30, focus: 'auto', kit: null, seed: 0 };
-const FOCUS = { auto: ['Whatever is behind', ''], strength: ['Strength', 'Whole body, main patterns'], vo2: ['VO2 max', 'Hard intervals'], end: ['Endurance', 'Easy, steady cardio'], mob: ['Mobility', 'Guided flow'] };
-const POOL = [['goblet', 'minisquat', 'split'], ['row', 'susrow', 'bandrow', 'negs'], ['press', 'pushup', 'bandpress'], ['deadlift', 'bridge', 'ballcurl', 'slrdl'], ['carry', 'rack', 'sideplank'], ['rollout', 'fallout', 'pallof', 'sideplank']];
+const M = { min: 30, focus: 'auto', kit: null };
+const FOCUS = { auto: ['Whatever is behind', ''], strength: ['Strength, whole body', 'Every main pattern'], upper: ['Strength, upper body', 'Push and pull, then arms and shoulders'], lower: ['Strength, lower body', 'Squat, hinge and core'], vo2: ['VO2 max', 'Hard intervals'], end: ['Endurance', 'Easy, steady cardio'], mob: ['Mobility', 'Guided flow'] };
 const behind = () => (slot('tue').status === 'done' ? 'end' : 'vo2');
+const any = (l) => l[Math.floor(Math.random() * l.length)];
 function generate() {
-  const f = M.focus === 'auto' ? behind() : M.focus; const items = []; let left = M.min;
-  const ok = (id) => have(id, M.kit) && !S.never.has(id); const push2 = (x) => { items.push(x); left -= minutes([x]); };
+  const f = M.focus === 'auto' ? behind() : M.focus; const items = []; let left = M.min; const push2 = (x) => { items.push(x); left -= minutes([x]); };
+  const done = (name, why) => { remember(items.map((x) => x.ex).filter(Boolean)); return { items, name, why }; };
   if (f !== 'mob' && left >= 20) push2({ r: 'warmup' });
-  if (f === 'strength') { const fin = M.min >= 45; if (fin) left -= 5; for (const p of POOL) { const c = p.filter((id) => ok(id) && !items.some((x) => x.ex === id)); if (!c.length) continue; const x = it(c[M.seed % c.length]); if (minutes([x]) > left && left >= 5) x.sets = 2; if (minutes([x]) <= left) push2(x); } if (fin) { left += 5; push2({ r: ROUTINES.mon.moves.every((m) => have(m, M.kit)) ? 'mon' : 'fri' }); } return { items, name: 'Whole-body strength', why: 'One exercise per pattern, starting with legs, at your current levels.' }; }
-  if (f === 'mob') { const r = M.min >= 17 ? 'sat' : M.min >= 10 ? 'thu' : 'fri'; push2({ r }); for (const x of ['thu', 'wed', 'mon', 'warmup']) if (r === 'sat' && left >= ROUTINES[x].min) push2({ r: x }); return { items, name: 'Mobility', why: 'Hips, ankles and upper back. Nothing that tires your legs for tomorrow.' }; }
-  if (f === 'end') { const c = ['easyrow', 'easybike', 'walk'].filter(ok); const n = Math.max(5, Math.min(left, 45) - (left > 25 ? 5 : 0)); push2(it(c[M.seed % c.length], { n })); if (left >= 5) push2({ r: 'fri' }); return { items, name: 'Easy cardio', why: 'Counts towards your weekly endurance time. Keep it easy enough to talk.' }; }
-  const c = ['rowint', 'bikeint', 'ropeint'].filter(ok); const iv = left >= 28 ? [4, 240, 180] : left >= 16 ? [8, 60, 60] : left >= 13 ? [6, 60, 60] : [Math.min(10, left), 20, 40];
-  if (c.length) push2({ ex: c[M.seed % c.length], iv }); else push2(it('walk', { n: left, note: 'Fast up any hills' }));
-  if (left >= 5) push2({ r: left >= 10 ? 'thu' : 'fri' });
-  return { items, name: 'Intervals', why: M.focus === 'auto' && slot('tue').status === 'missed' ? 'You missed Tuesday, so VO2 max is what this week is short of. Tomorrow is easy, so hard work fits today.' : 'One hard interval session. Tomorrow is easy, so it fits today.' };
+  if (['strength', 'upper', 'lower'].includes(f)) {
+    const fin = M.min >= 45; if (fin) left -= 5;
+    const ids = choose(f === 'upper' && M.min <= 30 ? shortUpper() : DAYS[f === 'strength' ? 'whole' : f], M.kit);
+    for (const id of ids) { const x = it(id); if (minutes([x]) > left && left >= 4) x.sets = 2; if (minutes([x]) <= left) push2(x); }
+    if (fin) { left += 5; push2({ r: ROUTINES.mon.moves.every((m) => have(m, M.kit)) ? 'mon' : 'fri' }); }
+    return done(FOCUS[f][0], 'Big lifts first, smaller ones after, from the equipment you ticked. New exercises start light so you can find your level.');
+  }
+  if (f === 'mob') { const l = ['sat', 'thu', 'wed', 'mon', 'fri'].sort(() => Math.random() - 0.5); for (const r of l) if (ROUTINES[r].min <= left) push2({ r }); return done('Mobility', 'Guided holds and slow reps. Nothing that tires you for tomorrow.'); }
+  if (f === 'end') { const n = Math.max(5, Math.min(left, 45) - (left > 25 ? 5 : 0)); push2(it(cardio('Endurance', M.kit) || 'walk', { n })); if (left >= 5) push2({ r: any(['fri', 'wed', 'mon']) }); return done('Easy cardio', 'Counts towards your weekly endurance time. Keep it easy enough to talk.'); }
+  const iv = any(left >= 28 ? [[4, 240, 180], [6, 180, 90]] : left >= 16 ? [[8, 60, 60], [5, 120, 60], [16, 30, 30]] : left >= 13 ? [[6, 60, 60], [12, 30, 30]] : [[Math.min(10, left), 20, 40], [Math.min(10, left), 30, 30]]);
+  const c = cardio('VO2 max', M.kit); if (c) push2({ ex: c, iv }); else push2(it('walk', { n: left, note: 'Fast up any hills' }));
+  if (left >= 5) push2({ r: left >= 10 ? 'thu' : any(['fri', 'wed']) });
+  return done('Intervals', M.focus === 'auto' && slot('tue').status === 'missed' ? 'You missed Tuesday, so VO2 max is what this week is short of. Tomorrow is easy, so hard work fits today.' : 'One hard interval session. Tomorrow is easy, so it fits today.');
 }
 const makeScreen = { title: 'Make me a session', group: true, large: true,
   body: () => `<p class="gh">Time</p>${seg('Minutes', [[10, '10'], [20, '20'], [30, '30'], [45, '45'], [60, '60']], M.min, 'mMin')}<p class="gf">Minutes, warm-up included</p>
-    <p class="gh">Focus</p><ul class="list" role="radiogroup">${Object.entries(FOCUS).map(([k, [a, b]]) => radio({ label: a, sub: k === 'auto' ? `${FOCUS[behind()][0]} this week` : b, on: M.focus === k, act: `mFocus:${k}` })).join('')}</ul>
-    <p class="gh">Equipment</p><ul class="list">${link({ label: M.kit.length === S.kit[S.loc].length ? `Everything at ${S.loc}` : M.kit.length ? `${plural(M.kit.length, 'item')} of ${S.kit[S.loc].length}` : 'No equipment', sub: 'Change it for this session only', act: 'mKit' })}</ul>`,
+    <p class="gh">Equipment</p>${seg('Location', Object.keys(S.kit), S.loc, 'mLoc')}<ul class="list" style="margin-top:12px">${link({ label: M.kit.length === S.kit[S.loc].length ? `Everything at ${S.loc}` : M.kit.length ? `${plural(M.kit.length, 'item')} of ${S.kit[S.loc].length}` : 'No equipment', sub: 'Change it for this session only', act: 'mKit' })}</ul>
+    <p class="gh">Focus</p><ul class="list" role="radiogroup">${Object.entries(FOCUS).map(([k, [a, b]]) => radio({ label: a, sub: k === 'auto' ? `${FOCUS[behind()][0]} this week` : b, on: M.focus === k, act: `mFocus:${k}` })).join('')}</ul>`,
   bar: () => '<button class="btn main" data-do="mGo">Make session</button>' };
 const madeScreen = { title: 'Your session', body: () => { const g = M.out; return `<h2 class="title">${g.name}</h2><p class="lede">About ${minutes(g.items)} min</p><div class="actions"><button class="btn main" data-do="mStart">Start</button><button class="ib disc" data-do="mMore" aria-label="More">${ic('more')}</button></div><p style="margin-bottom:10px">${g.why}</p>
     <ul class="list">${g.items.map((x) => `<li><button class="row" data-do="${x.r ? `mRoutine:${x.r}` : `openEx:${x.ex}`}"><span class="g"><span>${esc(itemName(x))}</span><span class="sub num">${esc(target(x))}</span></span>${ic('chev', 'chev')}</button></li>`).join('')}</ul><button class="btn text" data-do="mAgain" style="margin-top:12px">Try another</button>`; } };
 on({
   make: () => { closeSheet(true); M.kit = [...S.kit[S.loc]]; push(makeScreen); }, mMin: (v) => { M.min = +v; refresh(); }, mFocus: (v) => { M.focus = v; refresh(); },
+  mLoc: (l) => { S.loc = l; M.kit = [...S.kit[l]]; refresh(); },
   mKit: () => sheet({ title: 'Equipment today', tall: true, right: () => `<button class="ib" data-do="mAll">${M.kit.length ? 'None' : 'All'}</button>`, body: () => `<ul class="list">${S.kit[S.loc].map((e) => pick({ label: EQ[e] || EQ1[e], on: M.kit.includes(e), act: `mEq:${e}` })).join('')}</ul>`, bar: () => '<button class="btn main" data-do="closeSheet">Done</button>', onClose: () => setTimeout(refresh) }),
   mAll: () => { M.kit = M.kit.length ? [] : [...S.kit[S.loc]]; refresh(); }, mEq: (e) => { M.kit = M.kit.includes(e) ? M.kit.filter((x) => x !== e) : [...M.kit, e]; refresh(); },
-  mGo: () => { M.seed = 0; M.out = generate(); push(madeScreen); }, mAgain: () => { M.seed += 1; const a = JSON.stringify(M.out.items); M.out = generate(); refresh(); toast(JSON.stringify(M.out.items) === a ? 'That is the only fit. Try another focus or more equipment.' : 'Here is another'); },
+  mGo: () => { M.out = generate(); push(madeScreen); }, mAgain: () => { const a = JSON.stringify(M.out.items); for (let i = 0; i < 4 && JSON.stringify(M.out.items) === a; i++) M.out = generate(); refresh(); toast(JSON.stringify(M.out.items) === a ? 'That is the only fit. Try another focus or more equipment.' : 'Here is another'); },
   mStart: () => startWorkout({ id: 'made', name: M.out.name, items: M.out.items }), mMore: () => menu(M.out.name, [['Edit in the builder', 'mEdit'], ['Try another', 'mAgain']]), mEdit: () => openBuilder(M.out.name, fromItems(M.out.items)),
   mRoutine: (r) => sheet({ title: ROUTINES[r].name, body: () => `<ul class="list">${ROUTINES[r].moves.map((m) => `<li><div class="row">${esc(EX[m].name)}</div></li>`).join('')}</ul>` }),
 });

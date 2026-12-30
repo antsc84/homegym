@@ -1,11 +1,11 @@
 // Library, exercise detail and the exercise picker used by the builder.
-import { EX, EQ, EQ1, PATTERNS, HISTORY } from './data.js';
+import { EX, eqText, PATTERNS, HISTORY } from './data.js';
 import { S, slot, have } from './state.js';
 import { $, on, root, push, refresh, sheet, closeSheet, menu, toast, esc, ic, fig, link, pick, target, plural } from './ui.js';
 import { openSwap, swapItem, doseText } from './today.js';
 import { addToWorkout } from './build.js';
 
-const kit = (e) => (e.eq.length ? e.eq.map((q) => EQ1[q] || EQ[q]).join(', ') : 'No equipment');
+const kit = (e) => eqText(e, S.kit[S.loc]);
 const match = (e, q) => !q || `${e.name} ${e.muscles} ${e.pattern} ${kit(e)}`.toLowerCase().includes(q.trim().toLowerCase());
 const chips = (val, act, all) => `<div class="chips" role="radiogroup" aria-label="Kind of exercise">${[all, ...PATTERNS].map((p) => `<button class="chip" role="radio" aria-checked="${p === val}" data-do="${act}:${p}">${p}</button>`).join('')}</div>`;
 export const searchBox = (id, v, ph) => `<div class="search">${ic('search')}<input id="${id}" type="search" placeholder="${ph}" aria-label="${ph}" value="${esc(v)}" autocomplete="off" autocorrect="off"></div>`;

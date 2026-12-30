@@ -19,6 +19,7 @@ Open `index.html` through any local web server (the drawings are loaded with `fe
 ## Files
 - `css/app.css`: tokens first, then components
 - `js/data.js`: sample exercises, week, equipment
+- `js/pick.js`: chooses exercises from the ticked equipment
 - `js/ui.js`: navigation, sheets, pop-ups, shared parts
 - `js/today.js`, `workout.js`, `build.js`, `gear.js`, `library.js`, `block.js`, `setup.js`: the screens
 - `drawings/`: 16 from the current app, plus `goblet-squat`, `kettlebell-swing` and `suspension-row`, which are new and waiting for approval

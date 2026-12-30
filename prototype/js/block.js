@@ -1,5 +1,7 @@
 // Start a new block: how the last one went, a focus, then a week to edit.
+import { EX } from './data.js';
 import { S } from './state.js';
+import { choose, remember, DAYS } from './pick.js';
 import { on, push, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, radio, seg, showTab } from './ui.js';
 
 export const FOCI = {
@@ -18,7 +20,11 @@ const PLANS = {
   cardio: { 3: { Mon: F, Wed: I, Fri: L }, 4: { Mon: F, Tue: I, Thu: F, Sat: L }, 5: { Mon: F, Tue: I, Wed: E, Thu: ['Strength, whole body', 'Keeps what you have built'], Fri: I2 }, 6: { Mon: F, Tue: I, Wed: E, Thu: ['Strength, whole body', 'Keeps what you have built'], Fri: I2, Sat: L } },
 };
 PLANS.rotate = PLANS.strength;
-export const proposed = () => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => [d, ...(PLANS[K.focus][K.days][d] || ['Rest', ''])]);
+const KIND = { 'Strength A': 'a', 'Strength B': 'b', 'Strength C': 'c', 'Strength D': 'd', 'Strength, whole body': 'whole' };
+/** Real exercises for a strength day, from the equipment given. Fewer when sessions are short. */
+const fill = (name, kit, taken, easy) => { const n = { 20: 2, 30: 3, 45: 5, 60: 6 }[K.min]; const ids = choose(DAYS[KIND[name]].slice(0, Math.max(n, 2)), kit, { taken, easy }); taken.push(...ids); return ids.map((id) => EX[id].name).join(', '); };
+export function proposed(kit = S.kit[S.loc], easy = false) { const taken = []; const w = week().map(([d, a, b]) => [d, a, KIND[a] ? fill(a, kit, taken, easy) || b : b]); remember(taken); return w; }
+const week = () => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => [d, ...(PLANS[K.focus][K.days][d] || ['Rest', ''])]);
 const FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 const reset = () => { K.week = proposed(); };
 
@@ -32,11 +38,12 @@ export const weekList = (edit) => `<ul class="list">${K.week.map(([d, a, b], i) 
 const second = { title: 'Your week', large: true,
   body: () => `<p class="lede">${FOCI[K.focus][0]}, 12 weeks from Monday 4 January</p>
     <p class="gh" style="margin-inline:0">Days a week</p>${seg('Days a week', [3, 4, 5, 6], K.days, 'kDays')}<p class="gh" style="margin-inline:0">Minutes a session</p>${seg('Minutes a session', [20, 30, 45, 60], K.min, 'kMin')}
-    <h3 class="sec">Proposed week</h3>${K.focus === 'rotate' ? '<p class="foot">Weeks 1 to 4, strength. It changes in weeks 5 and 9.</p>' : ''}${weekList(true)}<p class="foot" style="margin-top:10px">Every fourth week is lighter. Tap a day to change it.</p>`,
+    <h3 class="sec">Proposed week</h3>${K.focus === 'rotate' ? '<p class="foot">Weeks 1 to 4, strength. It changes in weeks 5 and 9.</p>' : ''}${weekList(true)}<button class="btn text" data-do="kAll">Try another week</button><p class="foot" style="margin-top:10px">Uses your ${S.loc} equipment. Every fourth week is lighter. Tap a day to change it.</p>`,
   bar: () => '<button class="btn main" data-do="kStart">Start block</button>' };
 on({
-  newBlock: () => { reset(); push(first); }, kFocus: (v) => { K.focus = v; reset(); refresh(); }, kNext: () => push(second), kDays: (v) => { K.days = +v; reset(); refresh(); }, kMin: (v) => { K.min = +v; refresh(); },
-  kDay: (i) => menu(FULL[K.week[i][0]], [A, B, C, F, I, E, L, ['Rest', '']].map(([a, b]) => [a, `kSet:${i}:${a}:${b}`, '', b])), kSet: (i, a, b) => { K.week[i] = [K.week[i][0], a, b]; refresh(); },
+  newBlock: () => { reset(); push(first); }, kFocus: (v) => { K.focus = v; reset(); refresh(); }, kNext: () => push(second), kDays: (v) => { K.days = +v; reset(); refresh(); }, kMin: (v) => { K.min = +v; reset(); refresh(); },
+  kAgain: (i) => { K.week[i][2] = fill(K.week[i][1], S.kit[S.loc], []); refresh(); }, kAll: () => { reset(); refresh(); toast('Here is another week'); },
+  kDay: (i) => menu(FULL[K.week[i][0]], [...(KIND[K.week[i][1]] ? [['Different exercises', `kAgain:${i}`, '', 'Keep the day, choose again']] : []), ...[A, B, C, F, I, E, L, ['Rest', '']].map(([a, b]) => [a, `kSet:${i}:${a}:${b}`, '', KIND[a] ? 'Built from your equipment' : b])]), kSet: (i, a, b) => { K.week[i] = [K.week[i][0], a, KIND[a] ? fill(a, S.kit[S.loc], []) : b]; refresh(); },
   kStart: () => ask('Start the new block?', 'It begins on Monday 4 January. This week carries on as planned until then.', [['Start block', 'kGo', 'main'], ['Cancel', null]]),
   kGo: () => { popToRoot(); showTab('plan'); toast('New block starts Monday'); },
 });

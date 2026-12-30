@@ -26,7 +26,7 @@ function render(el) {
 }
 on({
   setup: () => { closeSheet(true); Object.assign(Q, { step: 0, who: null, level: null, kit: [], bells: [] }); clearSearch(); openFull({ label: 'Set up', render }); },
-  sNext: () => { if (Q.step === steps().length - 1) { S.teen = Q.who === 'teen'; closeFull(); showTab('today'); toast('Set up. This prototype keeps showing the sample week.'); return; } Q.step += 1; clearSearch(); K.week = proposed(); refresh(); },
+  sNext: () => { if (Q.step === steps().length - 1) { S.teen = Q.who === 'teen'; closeFull(); showTab('today'); toast('Set up. This prototype keeps showing the sample week.'); return; } Q.step += 1; clearSearch(); if (steps()[Q.step] === 'week') K.week = proposed(Q.kit, Q.who === 'teen' || Q.level === 'new'); refresh(); },
   sBack: () => { Q.step -= 1; refresh(); }, sClose: () => closeFull(),
   sWho: (v) => { Q.who = v; refresh(); }, sLevel: (v) => { Q.level = v; refresh(); }, sFocus: (v) => { K.focus = v; refresh(); }, sDays: (v) => { K.days = +v; refresh(); }, sMin: (v) => { K.min = +v; refresh(); },
   sBell: (k) => { k = +k; Q.bells = Q.bells.includes(k) ? Q.bells.filter((x) => x !== k) : [...Q.bells, k]; refresh(); },

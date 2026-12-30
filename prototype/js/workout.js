@@ -1,6 +1,6 @@
 // Workout mode: one exercise at a time, the full list a swipe away.
-import { EX, ROUTINES, KB_SIZES } from './data.js';
-import { S, slot } from './state.js';
+import { EX, ROUTINES } from './data.js';
+import { S, slot, stepKg } from './state.js';
 import { $, $$, on, more, openFull, closeFull, fullEl, refresh, menu, ask, toast, esc, ic, fig, itemName, target, stepper, mmss, plural, closeSheet } from './ui.js';
 import { openSwap, swapItem } from './today.js';
 
@@ -113,13 +113,12 @@ function listPane() {
 
 /** What the current app's ladder would give next. Simplified for the prototype. */
 export function nextStep(it) {
-  const e = EX[it.ex]; const T = { row: 10, goblet: 10, deadlift: 10, scap: 10, negs: 5, bandpu: 5, press: 8, swing: 20 }[it.ex]; const u = { sec: 'sec', m: 'm', rounds: 'rounds', min: 'min' }[e.unit] || 'reps';
-  const own = Object.keys(S.bells).filter((k) => S.bells[k]).map(Number).sort((a, b) => a - b);
+  const e = EX[it.ex]; const T = e.load ? (e.load === 2.5 && e.n <= 8 ? 8 : 12) : { row: 10, goblet: 10, deadlift: 10, scap: 10, negs: 5, bandpu: 5, press: 8, swing: 20 }[it.ex]; const u = { sec: 'sec', m: 'm', rounds: 'rounds', min: 'min' }[e.unit] || 'reps';
   const kg = it.kg ? `${it.kg} kg, ` : '';
   if (e.unit === 'sec') return `beat ${Math.max(...it.logged)} sec`;
-  if (e.unit === 'm') return it.n < 50 ? `${kg}${it.n + 10} m` : `${own.find((b) => b > it.kg) || it.kg} kg, 30 m`;
+  if (e.unit === 'm') return it.n < 50 ? `${kg}${it.n + 10} m` : `${(stepKg(it.ex, it.kg, 1)) || it.kg} kg, 30 m`;
   if (e.unit === 'min') return `${it.n + 2} min`;
-  if (T && it.n >= T) { const up = own.find((b) => b > it.kg); return it.kg ? (up ? `${up} kg` : `${kg}hold here`) : 'the next level'; }
+  if (T && it.n >= T) { const up = it.kg && stepKg(it.ex, it.kg, 1); return it.kg ? (up ? `${up} kg` : `${kg}hold here`) : 'the next level'; }
   return `${kg}${it.n + (it.ex === 'swing' ? 5 : 1)} ${u}`;
 }
 
@@ -132,7 +131,7 @@ function log(it, v) {
 on({
   logSet: () => { log(cur(), cur().val); refresh(); },
   setVal: (d) => { const it = cur(); const st = { sec: 5, m: 10 }[EX[it.ex].unit] || 1; it.val = Math.max(0, it.val + d * st); refresh(); },
-  setKg: (d) => { const it = cur(); const own = KB_SIZES.filter((k) => S.bells[k]); const k = own[own.indexOf(it.kg) + +d]; if (k) { it.kg = k; refresh(); } else toast(d > 0 ? 'That is your heaviest kettlebell' : 'That is your lightest kettlebell'); },
+  setKg: (d) => { const it = cur(); const k = stepKg(it.ex, it.kg, +d); if (k) { it.kg = k; refresh(); } else toast(EX[it.ex].load ? 'That is as light as it goes' : d > 0 ? 'That is your heaviest kettlebell' : 'That is your lightest kettlebell'); },
   holdStart: () => { const it = cur(); it.phase = 'count'; it.span = 5; it.end = Date.now() + 5000; refresh(); },
   holdStop: () => { const it = cur(); if (it.phase === 'count') { it.phase = 'hold'; it.from = Date.now(); } else { it.val = Math.round((Date.now() - it.from) / 1000); it.phase = 'ready'; it.held = true; } refresh(); },
   restAdd: (d) => { const it = cur(); it.end = Math.max(Date.now() + 1000, it.end + d * 1000); it.span = Math.max(it.span, left(it)); beat(); },

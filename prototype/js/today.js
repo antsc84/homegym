@@ -1,5 +1,5 @@
 // Today, the shared day view, Plan and Progress.
-import { EX, EQ, EQ1, ROUTINES, HISTORY } from './data.js';
+import { EX, eqText, ROUTINES, HISTORY } from './data.js';
 import { S, slot, options } from './state.js';
 import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, radio, seg, itemName, target, minutes, plural } from './ui.js';
 import { startWorkout } from './workout.js';
@@ -88,7 +88,7 @@ export function openSwap(ex, session, apply) { sw = { ex, session, apply, scope:
 function swapSheet() {
   sheet({ title: `Swap ${EX[sw.ex].name}`, tall: true,
     body() {
-      const o = options(sw.ex, sw.session); const li = (x) => radio({ label: x.name, sub: `${x.eq.length ? x.eq.map((q) => EQ1[q] || EQ[q]).join(', ') : 'No equipment'}, ${x.level.toLowerCase()}`, on: sw.to === x.id, act: `swapPick:${x.id}` });
+      const o = options(sw.ex, sw.session); const li = (x) => radio({ label: x.name, sub: `${eqText(x, S.kit[S.loc])}, ${x.level.toLowerCase()}`, on: sw.to === x.id, act: `swapPick:${x.id}` });
       return `${seg('How long', [['session', 'This session'], ['always', 'From now on']], sw.scope, 'swapScope')}
       <p class="gf">${sw.scope === 'session' ? `Only this time. ${esc(EX[sw.ex].name)} is back in the next one.` : `Replaces it in every planned session. ${esc(EX[sw.ex].name)} keeps its history.`}</p>
       ${o.near.length ? `<p class="gh">Closest match</p><ul class="list" role="radiogroup">${o.near.map(li).join('')}</ul>` : ''}
