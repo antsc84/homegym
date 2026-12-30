@@ -1,7 +1,7 @@
 // First-time setup: one question per screen.
 import { APP, KB_SIZES, EQ_NOTE } from './data.js';
 import { S } from './state.js';
-import { $, on, more, openFull, closeFull, closeSheet, sheet, refresh, toast, showTab, esc, ic, radio, seg, plural } from './ui.js';
+import { popToRoot, $, on, more, openFull, closeFull, closeSheet, sheet, refresh, toast, showTab, esc, ic, radio, seg, plural } from './ui.js';
 import { K, FOCI, proposed, weekList } from './block.js';
 import { catalogue, clearSearch } from './gear.js';
 
@@ -24,7 +24,7 @@ function render(el) {
 }
 on({
   setup: () => { closeSheet(true); Object.assign(Q, { step: 0, who: null, kit: [], bells: [] }); clearSearch(); openFull({ label: 'Set up', render }); },
-  sNext: () => { if (Q.step === steps().length - 1) { S.teen = Q.who === 'teen'; closeFull(); showTab('today'); toast('Set up. This prototype keeps showing the sample week.'); return; } Q.step += 1; clearSearch(); if (steps()[Q.step] === 'week') K.week = proposed(Q.kit, true); refresh(); },
+  sNext: () => { if (Q.step === steps().length - 1) { S.teen = Q.who === 'teen'; closeFull(); popToRoot(); showTab('today'); toast('Set up. This prototype keeps showing the sample week.'); return; } Q.step += 1; clearSearch(); if (steps()[Q.step] === 'week') K.week = proposed(Q.kit, true); refresh(); },
   sBack: () => { Q.step -= 1; refresh(); }, sClose: () => closeFull(),
   sWho: (v) => { Q.who = v; refresh(); }, sFocus: (v) => { K.focus = v; refresh(); }, sDays: (v) => { K.days = +v; refresh(); }, sMin: (v) => { K.min = +v; refresh(); },
   sBell: (k) => { k = +k; Q.bells = Q.bells.includes(k) ? Q.bells.filter((x) => x !== k) : [...Q.bells, k]; refresh(); },

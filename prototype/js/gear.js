@@ -1,7 +1,7 @@
 // Equipment, locations, and the menu with its screens.
 import { CATALOG, EQ, EQ_NOTE, KB_SIZES, LOCATIONS } from './data.js';
 import { S, have } from './state.js';
-import { on, push, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, pick, seg, itemName, plural, run, showTab } from './ui.js';
+import { on, push, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, pick, seg, itemName, plural, run, showTab } from './ui.js';
 import { searchBox, onType } from './library.js';
 import { relevel } from './progress.js';
 import { FOCI } from './block.js';
@@ -38,6 +38,12 @@ const goalsScreen = { title: 'Goals, level and days', group: true, large: true, 
     <ul class="list" style="margin-top:22px">${link({ label: 'Change goal or days', sub: 'Starts a new block. Your levels stay.', act: 'changeGoal' })}${link({ label: 'Set up from the start', sub: 'Three questions', act: 'setup' })}</ul>` };
 const dataScreen = { title: 'Backup and import', group: true, large: true, body: () => `<ul class="list" style="margin-top:14px">${link({ label: 'Back up now', sub: S.backup ? `Last backup ${S.backup} days ago` : 'Backed up today', act: 'backup' })}</ul><p class="gf">Everything is on this phone only. HomeGym reminds you on Today when a month has passed.</p>
     <ul class="list" style="margin-top:22px">${link({ label: 'Import from Workout Tracker', sub: 'History, weights and levels', act: 'sImport' })}${link({ label: 'Restore a HomeGym backup', act: 'restore' })}</ul>` };
+/** The menu is a screen like any other: it fills the width and has a back arrow. */
+const menuScreen = { title: 'Menu', group: true, large: true, body: () => `<ul class="list" style="margin-top:14px">${link({ label: 'Exercises', sub: 'How to do each one', act: 'library' })}${link({ label: 'Equipment', sub: `${S.loc}, ${plural(S.kit[S.loc].length, 'item')}`, act: 'gear' })}${link({ label: 'Goals, level and days', sub: `${FOCI[S.year[0].focus][0]}, ${weekDays()} days a week`, act: 'goals' })}${link({ label: 'Sounds and appearance', act: 'settings' })}${link({ label: 'Backup and import', sub: S.backup ? `Last backup ${S.backup} days ago` : 'Backed up today', act: 'data' })}</ul>
+    <p class="gh" style="margin-top:44px">For this review only</p>${seg('Text size', [['auto', 'Phone'], ['17', 'Usual'], ['23', 'Large'], ['36', 'Max']], S.text, 'text')}
+    <p class="gf">Text size. Phone follows your iPhone's setting.</p>
+    <p class="gh">Screens to review</p><ul class="list">${[['Today and the week', 'tour:today'], ['Today, with a backup due', 'tour:backup'], ['Workout mode', 'tour:workout'], ['Workout finished', 'tour:finished'], ['Swap an exercise', 'tour:swap'], ['Build your own', 'tour:build'], ['Make me a session', 'tour:make'], ['Equipment', 'tour:equipment'], ['Exercises', 'tour:library'], ['Exercise detail', 'tour:exercise'], ['Progress and forecast', 'tour:lift'], ['The plan ahead', 'tour:plan'], ['Start a new block', 'tour:block'], ['First-time setup', 'tour:setup']].map(([a, b]) => link({ label: a, act: b })).join('')}</ul>
+    <p class="gf">Prototype with sample data. Nothing is saved, and reloading starts again.</p>` };
 on({
   restore: () => toast('Restoring is not part of the prototype'),
   gear: () => { closeSheet(true); push(gearScreen); }, loc: (l) => { S.loc = l; refresh(); }, bells: () => push(bellsScreen),
@@ -50,13 +56,9 @@ on({
   locDel: (l) => ask(`Remove ${l}?`, 'Its equipment list goes. Your workouts and history stay.', [['Remove', `locGone:${l}`, 'danger'], ['Cancel', null]]), locGone: (l) => { delete S.kit[l]; S.loc = 'Home'; refresh(); },
   clashes: () => sheet({ title: `Swaps for ${S.loc}`, body: () => { const c = clashes(S.kit[S.loc]); return c.length ? c.map(([s, l]) => `<p class="gh">${s.day}, ${esc(s.name)}</p><ul class="list">${l.map((x) => link({ label: itemName(x), sub: 'Choose what replaces it', act: `daySwap:${s.id}:${s.items.indexOf(x)}` })).join('')}</ul>`).join('') : '<p class="gh">All sorted. Everything planned works here.</p>'; }, onClose: () => setTimeout(refresh) }),
 
-  mainMenu: () => sheet({ title: 'Menu', drawer: true, body: () => `<ul class="list">${link({ label: 'Exercises', sub: 'How to do each one', act: 'library' })}${link({ label: 'Equipment', sub: `${S.loc}, ${plural(S.kit[S.loc].length, 'item')}`, act: 'gear' })}${link({ label: 'Goals, level and days', sub: `${FOCI[S.year[0].focus][0]}, ${weekDays()} days a week`, act: 'goals' })}${link({ label: 'Sounds and appearance', act: 'settings' })}${link({ label: 'Backup and import', sub: S.backup ? `Last backup ${S.backup} days ago` : 'Backed up today', act: 'data' })}</ul>
-    <p class="gh" style="margin-top:44px">For this review only</p>${seg('Text size', [['auto', 'Phone'], ['17', 'Usual'], ['23', 'Large'], ['36', 'Max']], S.text, 'text')}
-    <p class="gf">Text size. Phone follows your iPhone's setting.</p>
-    <p class="gh">Screens to review</p><ul class="list">${[['Today and the week', 'tour:today'], ['Today, with a backup due', 'tour:backup'], ['Workout mode', 'tour:workout'], ['Workout finished', 'tour:finished'], ['Swap an exercise', 'tour:swap'], ['Build your own', 'tour:build'], ['Make me a session', 'tour:make'], ['Equipment', 'tour:equipment'], ['Exercises', 'tour:library'], ['Exercise detail', 'tour:exercise'], ['Progress and forecast', 'tour:lift'], ['The plan ahead', 'tour:plan'], ['Start a new block', 'tour:block'], ['First-time setup', 'tour:setup']].map(([a, b]) => link({ label: a, act: b })).join('')}</ul>
-    <p class="gf">Prototype with sample data. Nothing is saved, and reloading starts again.</p>` }),
+  mainMenu: () => push(menuScreen),
   goals: () => { closeSheet(true); push(goalsScreen); }, settings: () => { closeSheet(true); push(settingsScreen); }, data: () => { closeSheet(true); push(dataScreen); },
-  who: (v) => { S.teen = v === 'teen'; refresh(); }, changeGoal: () => { showTab('plan'); run('newBlock'); },
+  who: (v) => { S.teen = v === 'teen'; refresh(); }, changeGoal: () => { popToRoot(); showTab('plan'); run('newBlock'); },
   soundSet: () => { S.sound = !S.sound; refresh(); }, backup: () => { S.backup = 0; refresh(); toast('The real app saves a file here'); },
   look: (v) => { S.look = v; if (v === 'auto') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = v; refresh(); },
   text: (v) => { S.text = v; document.documentElement.style.fontSize = v === 'auto' ? '' : `${v}px`; refresh(); },

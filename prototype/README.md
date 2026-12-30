@@ -16,7 +16,7 @@ Open `index.html` through any local web server (the drawings are loaded with `fe
 
 **Workout flow.** Warm-ups, stretches and strength holds run and move on by themselves, with 5 to 10 seconds to get ready. Reps are always logged by hand. Timers wait while a menu is open. It can be turned off.
 
-**Navigation.** Three tabs: Today, Plan, Progress. One menu in the same corner of each tab slides in from the right and holds exercises, equipment, goals, sounds, appearance and backup. The + on Today is for extra sessions. The "..." button only changes what is on screen. Detail slides in from the right, and swiping from the left edge goes back. Picking and swapping happen in sheets. Workout and first-time setup are full screen. Questions are centred pop-ups that all match.
+**Navigation.** Three tabs: Today, Plan, Progress. One menu in the same corner of each tab opens as a full screen and holds exercises, equipment, goals, sounds, appearance and backup. The + on Today is for extra sessions. The "..." button only changes what is on screen. Detail slides in from the right, and swiping from the left edge goes back. Picking and swapping happen in sheets. Workout and first-time setup are full screen. Questions are centred pop-ups that all match.
 
 ## Files
 - `css/app.css`: tokens first, then components

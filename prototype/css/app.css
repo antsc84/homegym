@@ -190,12 +190,6 @@ button.row:active { opacity: .55; }
 .sheet .nav { padding-top: 0; }
 .sheet .body { padding-bottom: calc(var(--safe-b) + 24px); }
 .sheet .body:has(+ .bar) { padding-bottom: 12px; }
-.drawer { left: auto; top: 0; width: min(86%, 380px); max-height: none; border-radius: 28px 0 0 28px; padding-top: var(--safe-t); animation: push .34s var(--ease); touch-action: pan-y; }
-.drawer .nav { padding: 8px 8px 4px 20px; }
-.drawer .nav h2 { flex: 1; font-size: var(--t-1); line-height: 1.15; font-weight: 700; }
-.xl .drawer { width: calc(100% - 20px); }
-.xl .drawer .chev { display: none; }
-.drawer.closing.closing { transform: translateX(100%); }
 .sheet.closing { transform: translateY(100%); transition: transform .26s ease-in; }
 .shade.closing { opacity: 0; transition: opacity .26s; }
 .pop { position: absolute; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 40px)); max-height: calc(100% - 40px); overflow-y: auto; background: light-dark(#fff, #2c2c2e); border-radius: 30px; padding: 22px 18px 18px; --fill: light-dark(#e9e9ed, #48484a); animation: fade .18s; }

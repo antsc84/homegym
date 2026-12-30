@@ -23,7 +23,7 @@ One app that plans and guides all home training: strength, VO2 max, endurance an
 13. **Estimates at 3, 6 and 12 months,** if training continues as it has. Shown as a range, slowing over time, labelled as an estimate, and with what is possible on the equipment owned. Not shown before four weeks of results, or for teenagers.
 14. **Built for years:** any past or future week can be opened, a year of blocks is suggested, the plan can be paused, three misses at one level offers a choice, and every session counts, planned or not.
 15. **Workouts run themselves.** Warm-ups, stretches and holds count down and move on. After the last set, the next exercise follows within 10 seconds unless the person taps Wait. Sets of reps are always logged by hand. Back, Pause and Undo stay on screen, and it can be turned off.
-16. **Three tabs and one menu.** Today, Plan and Progress. The menu slides in from the right as a drawer and holds exercises, equipment, goals, sounds, appearance, backup and import. The + on Today is for extra sessions only. The "..." button only changes what is on screen.
+16. **Three tabs and one menu.** Today, Plan and Progress. The menu is a full-width screen that slides in from the right with a back arrow, like every other screen. It holds exercises, equipment, goals, sounds, appearance, backup and import. The + on Today is for extra sessions only. The "..." button only changes what is on screen.
 17. **One suggestion at a time,** after the workout and at the top of its section in Progress. Never on Today or in the middle of a workout.
 18. **Never hidden:** Start, Undo, "Short on time?", missed sessions, and a backup reminder on Today when one is due. Missed sessions and the backup reminder are outlined on Today.
 

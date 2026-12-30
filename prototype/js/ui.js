@@ -85,6 +85,7 @@ export function refresh() {
 }
 function tabbar() { const t = $('.tabbar'); const show = stacks[tab].length === 1; t.style.visibility = show ? '' : 'hidden'; inertAll(); }
 export function push(s) {
+  if (stacks[tab].includes(s)) return; // a second tap while it slides in
   const el = document.createElement('section'); stacks[tab].push(s); draw(s, el); $(`#tab-${tab}`).append(el); el.classList.add('push');
   el.addEventListener('animationend', () => el.classList.remove('push'), { once: true }); tabbar(); el.tabIndex = -1; el.focus({ preventScroll: true });
 }
@@ -136,29 +137,21 @@ export function closeFull() {
 export const covered = () => !!(layers.sheets.length || layers.pop);
 export const fullEl = () => layers.full?.el;
 
-/** Sheet: { title, body(), bar(), tall, left, right }. With drawer: true it slides in from the right instead. */
+/** Sheet: { title, body(), bar(), tall, left, right }. */
 export function sheet(def) {
   lastFocus.push(document.activeElement);
-  const sh = shade(); const el = document.createElement('section'); el.className = `sheet ${def.tall ? 'tall' : ''} ${def.drawer ? 'drawer' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', def.title);
+  const sh = shade(); const el = document.createElement('section'); el.className = `sheet ${def.tall ? 'tall' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', def.title);
   if (layers.sheets.length) { sh.style.zIndex = 22 + layers.sheets.length * 2; el.style.zIndex = 23 + layers.sheets.length * 2; }
   app.append(el);
   const s = { el, sh, def, draw() {
     const keep = $('.body', el)?.scrollTop || 0; const chips = $$('.chips', el).map((c) => c.scrollLeft); const act = el.contains(document.activeElement) ? document.activeElement : null; const id = act?.id; const d = act?.dataset?.do; const sel = act?.selectionStart; const bar = def.bar?.() || '';
-    el.innerHTML = def.drawer ? `<header class="nav"><h2>${esc(def.title)}</h2><button class="ib" data-do="closeSheet" aria-label="Close">${ic('x')}</button></header><div class="body">${def.body()}</div>` : `<div class="grab"></div><header class="nav"><div class="side">${def.left?.() ?? `<button class="ib" data-do="closeSheet" aria-label="Close">${ic('x')}</button>`}</div><h2 class="t always">${esc(def.title)}</h2><div class="side" style="justify-content:flex-end">${def.right?.() || ''}</div></header><div class="body">${def.body()}</div>${bar ? `<div class="bar">${bar}</div>` : ''}`;
+    el.innerHTML = `<div class="grab"></div><header class="nav"><div class="side">${def.left?.() ?? `<button class="ib" data-do="closeSheet" aria-label="Close">${ic('x')}</button>`}</div><h2 class="t always">${esc(def.title)}</h2><div class="side" style="justify-content:flex-end">${def.right?.() || ''}</div></header><div class="body">${def.body()}</div>${bar ? `<div class="bar">${bar}</div>` : ''}`;
     $('.body', el).scrollTop = keep; $$('.chips', el).forEach((c, i) => { c.scrollLeft = chips[i] || 0; });
     if (id && $(`#${id}`, el)) { const f = $(`#${id}`, el); f.focus({ preventScroll: true }); try { f.setSelectionRange(sel, sel); } catch { /* not text */ } } else if (d) $$('[data-do]', el).find((x) => x.dataset.do === d)?.focus({ preventScroll: true });
     def.after?.(el); more(el); $('.body', el).addEventListener('scroll', () => more(el), { passive: true });
   } };
-  layers.sheets.push(s); s.draw(); sh.addEventListener('click', () => closeSheet()); el.tabIndex = -1; el.focus({ preventScroll: true }); inertAll(); (def.drawer ? dragAway : dragDown)(s);
+  layers.sheets.push(s); s.draw(); sh.addEventListener('click', () => closeSheet()); el.tabIndex = -1; el.focus({ preventScroll: true }); inertAll(); dragDown(s);
   return s;
-}
-/** A drawer closes with a swipe back to the right. Scrolling up and down still works. */
-function dragAway(s) {
-  let p = null; let d = 0; let go = false;
-  s.el.addEventListener('touchstart', (e) => { p = [e.touches[0].clientX, e.touches[0].clientY]; d = 0; go = false; }, { passive: true });
-  s.el.addEventListener('touchmove', (e) => { if (!p) return; const x = e.touches[0].clientX - p[0]; const y = Math.abs(e.touches[0].clientY - p[1]); if (!go) { if (y > 10 && y > x) { p = null; return; } if (x < 10) return; go = true; } d = Math.max(0, x); s.el.style.transform = `translateX(${d}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
-  const end = () => { if (!go) return; go = false; p = null; s.el.style.transform = ''; if (d > s.el.clientWidth * 0.25) closeSheet(); };
-  s.el.addEventListener('touchend', end); s.el.addEventListener('touchcancel', end);
 }
 function dragDown(s) {
   let y = null; let d = 0;
