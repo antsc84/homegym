@@ -43,7 +43,7 @@ function steps(it) {
 const isTimed = (it) => !!(it.r || it.iv);
 function go(it, k) {
   const st = steps(it);
-  if (k >= st.length) { it.done = true; it.phase = 'end'; W.items.indexOf(it) === W.i && advance(); return; }
+  if (k >= st.length) { it.done = true; it.phase = 'end'; it.end = null; W.items.indexOf(it) === W.i && advance(); return; }
   it.k = Math.max(0, k); it.end = st[it.k].sec && (it.iv || it.on) ? Date.now() + st[it.k].sec * 1000 : null; it.paused = null;
 }
 function beat() {
