@@ -81,8 +81,12 @@ function beat() {
 }
 
 /* ---------- drawing the screen ---------- */
+/** Redrawing under a finger cancels the swipe, so timers wait until it lifts. */
+let finger = false; let late = false;
+document.addEventListener('touchstart', (e) => { finger = !!e.target.closest?.('.pager'); }, { passive: true, capture: true });
+for (const t of ['touchend', 'touchcancel']) document.addEventListener(t, (e) => { if (e.touches.length) return; finger = false; if (late) setTimeout(() => { if (late && !finger && W) refresh(); }, 350); }, { passive: true, capture: true });
 function render(el) {
-  if (!W) return; if (W.over) return summary(el);
+  if (!W) return; if (finger && $('.pager', el)) { late = true; return; } late = false; if (W.over) return summary(el);
   const at = W.drawn === W.view ? $('.pager', el)?.scrollLeft : null; const keep = $$('.pane .body', el).map((b) => b.scrollTop); const it = cur();
   el.innerHTML = `<header class="nav"><div class="side" style="min-width:${undoable() ? 92 : 44}px"><button class="ib plain" data-do="leave" aria-label="Leave workout">${ic('x')}</button></div><div class="t always num"><span class="sr">Time so far </span><span id="elapsed">${mmss((Date.now() - W.t0) / 1000)}</span></div><div class="side">${undoable() ? `<button class="ib plain" data-do="undo" aria-label="Undo last set, ${esc(itemName(W.items[W.last]))}">${ic('undo')}</button>` : ''}<button class="ib plain" data-do="wMenu" aria-label="More">${ic('more')}</button></div></header>
   <div class="pager" tabindex="-1"><section class="pane" aria-label="Current exercise">${isTimed(it) ? timed(it) : lifting(it)}</section><section class="pane" aria-label="All exercises">${listPane()}</section></div>
