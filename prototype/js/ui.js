@@ -1,5 +1,5 @@
 // Navigation, sheets, pop-ups and the parts every screen shares.
-import { EX, ROUTINES } from './data.js';
+import { EX, ROUTINES, restOf } from './data.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -175,8 +175,15 @@ export function ask(title, text, buttons) {
   el.innerHTML = `<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${buttons.map(([l, a, c = '']) => `<button class="btn ${c}" data-do="popPick" data-then="${esc(a || '')}">${esc(l)}</button>`).join('')}`;
   app.append(el); layers.pop = { el, sh, f: document.activeElement }; inertAll(); $('.btn', el).focus({ preventScroll: true, focusVisible: false });
 }
+/** The same pop-up with a number to type. done(value) runs on Save. */
+let typed = null;
+export function askNumber(title, value, unit, done, { decimal = false, extra = '' } = {}) {
+  typed = done; ask(title, '', [['Save', 'numSave', 'main'], ['Cancel', null]]); const el = layers.pop.el; el.classList.add('type');
+  $('h2', el).insertAdjacentHTML('afterend', `<label class="entry"><input id="numin" type="text" inputmode="${decimal ? 'decimal' : 'numeric'}" value="${value}" aria-label="${esc(title)}" autocomplete="off"><span>${esc(unit)}</span></label>${extra}`);
+  const i = $('#numin', el); i.focus({ preventScroll: true }); i.select(); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('.btn.main', el).click(); } });
+}
 export function closePop() { const p = layers.pop; if (!p) return; layers.pop = null; p.el.remove(); p.sh.remove(); inertAll(); if (p.f?.isConnected) p.f.focus({ preventScroll: true }); }
-on({ popPick: (el) => { const a = el.dataset.then; closePop(); if (a) run(a, el); } });
+on({ popPick: (el) => { const a = el.dataset.then; if (a === 'numSave') { const v = parseFloat($('#numin').value.replace(',', '.')); closePop(); if (Number.isFinite(v) && v >= 0) typed(v); else toast('That was not a number'); return; } closePop(); if (a) run(a, el); } });
 document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (layers.pop) closePop(); else if (layers.sheets.length) closeSheet(); else if (!layers.full) pop(); });
 
 let tt; export function toast(t) { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; app.append(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 2400); }
@@ -189,12 +196,14 @@ export const link = ({ label, sub, value, act, lead = '', cls = '' }) => `<li><b
 export const stepper = (label, act, { min = false, max = false } = {}) => `<span class="step" role="group" aria-label="${esc(label)}"><button data-do="${act}:-1" aria-label="Less, ${esc(label)}" ${min ? 'disabled' : ''}>${ic('minus')}</button><button data-do="${act}:1" aria-label="More, ${esc(label)}" ${max ? 'disabled' : ''}>${ic('plus')}</button></span>`;
 
 export const itemName = (it) => (it.r ? ROUTINES[it.r].name : EX[it.ex].name);
+/** A count with its unit. Races show as minutes and seconds. */
+export const amount = (e, n) => (e.race ? mmss(n) : `${n} ${{ reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' }[e.unit]}`);
 const U = { reps: '', sec: ' sec', m: ' m', min: ' min', rounds: ' rounds' };
 /** The target in words: "20 kg, 3 × 8 each side". */
 export function target(it) {
   if (it.r) return `${plural(ROUTINES[it.r].moves.length, 'move')}, ${ROUTINES[it.r].min} min`;
   if (it.iv) { const f = (s) => (s % 60 ? `${s} sec` : `${s / 60} min`); return `${it.iv[0]} × ${f(it.iv[1])} hard, ${f(it.iv[2])} easy`; }
-  const e = EX[it.ex]; const sets = it.sets ?? e.sets; const n = it.n ?? e.n; const kg = 'kg' in it ? it.kg : e.kg;
+  const e = EX[it.ex]; if (e.race) return `Beat ${mmss(it.n ?? e.n)}`; const sets = it.sets ?? e.sets; const n = it.n ?? e.n; const kg = 'kg' in it ? it.kg : e.kg;
   return [kg ? `${kg} kg` : '', it.note, `${sets > 1 ? `${sets} × ` : ''}${n}${sets > 1 || e.unit !== 'reps' ? U[e.unit] : ' reps'}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ');
 }
-export function minutes(items) { return items.reduce((a, it) => a + (it.r ? ROUTINES[it.r].min : it.iv ? Math.round((it.iv[0] * (it.iv[1] + it.iv[2])) / 60) : EX[it.ex].unit === 'min' ? it.n ?? EX[it.ex].n : EX[it.ex].unit === 'rounds' ? 20 : Math.round((it.sets ?? EX[it.ex].sets) * (EX[it.ex].side ? 2.4 : 1.8))), 0); }
+export function minutes(items) { return items.reduce((a, it) => a + (it.r ? ROUTINES[it.r].min : it.iv ? Math.round((it.iv[0] * (it.iv[1] + it.iv[2])) / 60) : EX[it.ex].race ? 10 : EX[it.ex].unit === 'min' ? it.n ?? EX[it.ex].n : EX[it.ex].unit === 'rounds' ? 20 : Math.round(((it.sets ?? EX[it.ex].sets) * ((EX[it.ex].side ? 69 : 33) + restOf(it))) / 60)), 0); }

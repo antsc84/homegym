@@ -145,6 +145,15 @@ card('spin', 'Spin bike', 'spin', 'Heart, legs', 'Add resistance until you canno
 card('ski', 'Ski erg', 'ski', 'Heart, upper back, core', 'Reach tall, then pull with your whole body.');
 card('ellip', 'Elliptical', 'ellip', 'Heart, legs', 'Push and pull with your arms as well.');
 card('run', 'Outdoor run', 'out', 'Heart, legs', 'Hard means you cannot talk. Walk the easy parts if you need to.');
+
+/* Next steps for equipment you already own, used by the paths in paths.js. */
+add('kbsplit', 'Kettlebell split squat', 'Squat', 'One leg', ['kb'], 'Intermediate', 'Thighs, glutes', BELL_REPS(8, 10), 'Hold the bell at your chest. Long stance, back knee straight down.', { side: 1, kg: 12, main: 1, easier: 'split', harder: 'kbrfess' });
+add('kbrfess', 'Kettlebell Bulgarian split squat', 'Squat', 'One leg', ['kb', 'bench|abench'], 'Advanced', 'Thighs, glutes', BELL_REPS(8, 10), 'Back foot on the bench. Drop straight down, front heel stays flat.', { side: 1, kg: 10, main: 1, easier: 'kbsplit' });
+add('swing1', '1-arm kettlebell swing', 'Hinge', 'Explosive', ['kb'], 'Advanced', 'Glutes, grip, side core', '10 reps, then 15. Then the next kettlebell.', 'Same swing, one hand. Do not let the bell turn your shoulders.', { side: 1, kg: 12, n: 10, easier: 'swing' });
+add('pushfeet', 'Feet-raised push-up', 'Push', 'Horizontal', ['bench|abench'], 'Intermediate', 'Chest, shoulders, triceps', REPS, 'Feet on the bench. One straight line, chest to the floor.', { easier: 'pushup', harder: 'suspush' });
+add('pikefeet', 'Feet-raised pike push-up', 'Push', 'Overhead', ['bench|abench'], 'Advanced', 'Shoulders, triceps', REPS, 'Feet on the bench, hips high. Lower your head between your hands.', { n: 5, easier: 'pike' });
+add('wpullup', 'Weighted pull-up', 'Pull', 'Vertical', ['bar', 'kb'], 'Advanced', 'Lats, biceps', '3 to 5 reps, then the next kettlebell.', 'Hang the bell from a belt or your foot. Full hang to chin over the bar.', { kg: 8, n: 3, main: 1, easier: 'pullup' });
+add('row2k', '2 km row', 'Cardio', 'Test', ['rower'], 'Intermediate', 'Heart, legs, back', 'Beat your last time.', 'Start slower than you want to. Save the hard part for the last 500 metres.', { unit: 'sec', sets: 1, n: 535, race: 1 });
 const mob = (id, name, eq, cue, dose, more) => add(id, name, 'Mobility', 'Mobility', eq, 'Beginner', more, 'Hold steady, go a little deeper over the weeks.', cue, { fig: id, dose });
 mob('slant-board-calf-stretch', 'Slant board calf stretch', ['slant'], 'Heels down, hips forward. Knees straight, then bent.', 60, 'Calves, ankles');
 mob('hip-cars', 'Hip circles', [], 'Hold support. Biggest slow circle with the knee, pelvis still.', '3 each side', 'Hips');
@@ -164,7 +173,11 @@ mob('pigeon', 'Pigeon', [], 'Front shin across, back leg long. Square hips.', 90
 mob('frog-rocks', 'Frog rocks', [], 'Knees wide, on your forearms. Rock your hips back and forward.', '10 reps', 'Inner thighs');
 for (const id of ['goblet', 'deadlift', 'press', 'row', 'dbrow', 'floorpress', 'halfkneel', 'bandpu', 'susrow', 'pushup', 'slrdl', 'cossack']) X[id].main = 1;
 X.facepull.acc = 1; Object.assign(X.dbrow, { ...BB, n: 8, prog: UPB });
+for (const [a, b] of [['split', 'kbsplit'], ['bwsquat', 'split'], ['revlunge', 'kbsplit'], ['plank', 'rollout'], ['pike', 'pikefeet'], ['pullup', 'wpullup'], ['dbsquat', 'bulgarian'], ['ballcurl', 'slrdl'], ['cossack', null], ['negs', 'pullup'], ['scap', 'negs'], ['deadbug', 'rollout']]) X[a].harder = b;
+X.goblet.harder = 'kbsplit'; X.deadlift.harder = 'slrdl'; X.swing.harder = 'swing1'; X.pushup.harder = 'pushfeet'; X.press.harder = 'pikefeet'; X.carry.harder = 'rack'; X.bandpu.harder = 'pullup';
 export const EX = X;
+/** Rest between sets, in seconds: longer for heavy lifts, shorter for small ones. The builder and the workout menu can override it. */
+export const restOf = (it) => { const e = X[it.ex]; return it.rest ?? (e.acc || e.pattern === 'Core' ? 60 : e.main && e.eq.some((q) => ['bb', 'trap'].includes(q)) ? 150 : e.main ? 90 : 75); };
 
 /* ---------- routines and timed work ---------- */
 export const ROUTINES = {
@@ -182,8 +195,8 @@ const W = (r) => ({ r });
 export const WEEK = [
   { id: 'mon', name: 'Strength A', kind: 'Strength', dow: 'Mon', day: 'Monday', date: 28, status: 'done', took: 52, items: [
     { r: 'warmup', got: 1 },
-    { ex: 'goblet', sets: 3, n: 9, kg: 20, got: [9, 9, 9], next: 'Next time 10 reps' },
-    { ex: 'press', sets: 3, n: 6, kg: 16, got: [6, 6, 5], next: 'Repeat next time' },
+    { ex: 'goblet', sets: 3, n: 10, kg: 20, got: [10, 10, 10], next: 'Ready for the next exercise' },
+    { ex: 'press', sets: 3, n: 6, kg: 16, got: [6, 6, 5], next: 'Third miss at this level' },
     { ex: 'deadlift', sets: 3, n: 9, kg: 20, got: [9, 9, 9], next: 'Next time 10 reps' },
     { ex: 'emom', sets: 1, n: 10, kg: 20, note: '12 swings', got: [10], next: 'Next time 15 swings' },
     { r: 'mon', got: 1 }] },
@@ -211,12 +224,14 @@ export const TODAY = 'wed';
 
 /* ---------- history, for the detail page and Progress ---------- */
 export const HISTORY = {
-  goblet: [['Week 1', 16, 8], ['Week 2', 16, 9], ['Week 3', 16, 10], ['Week 5', 20, 8], ['Week 6', 20, 9]],
+  goblet: [['Week 1', 16, 8], ['Week 2', 16, 9], ['Week 3', 16, 10], ['Week 5', 20, 8], ['Week 6', 20, 10]],
   swing: [['Week 1', 16, 15], ['Week 2', 16, 20], ['Week 3', 20, 15], ['Week 5', 20, 15]],
-  row: [['Week 1', 16, 8], ['Week 2', 16, 8], ['Week 3', 16, 9], ['Week 5', 16, 10]],
+  row: [['Week 1', 12, 10], ['Week 2', 16, 8], ['Week 3', 16, 9], ['Week 5', 16, 10]],
   press: [['Week 1', 12, 6], ['Week 2', 12, 7], ['Week 3', 12, 8], ['Week 5', 16, 5], ['Week 6', 16, 5]],
   deadlift: [['Week 1', 16, 8], ['Week 2', 16, 9], ['Week 3', 16, 10], ['Week 5', 20, 8], ['Week 6', 20, 9]],
 };
+/** Retests: [name, exercise, first result, latest result, weeks between]. */
+export const RETESTS = [['Dead hang', 'hang', 28, 40, 5], ['2 km row', 'row2k', 552, 538, 5]];
 export const BALANCE = [
   ['Strength', 1, 3, '1 of 3 sessions'], ['VO2 max', 0, 1, 'Tuesday was missed'], ['Endurance', 0, 1, 'Thursday'], ['Mobility', 1, 4, '1 of 4 finishers'],
 ];

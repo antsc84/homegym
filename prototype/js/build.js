@@ -3,6 +3,7 @@ import { EX, EQ, EQ1, ROUTINES } from './data.js';
 import { S, slot, have, stepKg } from './state.js';
 import { on, push, pop, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, seg, pick, radio, stepper, itemName, target, minutes, plural, showTab } from './ui.js';
 import { pickExercises, onType } from './library.js';
+import { startAt } from './paths.js';
 import { choose, remember, cardio, DAYS, shortUpper } from './pick.js';
 import { startWorkout } from './workout.js';
 
@@ -10,7 +11,7 @@ const T = {
   warmup: ['Warm-up', 'Six moves, 7 minutes'], sets: ['Sets', 'One exercise at a time, with rest'], superset: ['Superset', 'Two exercises back to back'], circuit: ['Circuit', 'Three or more, round after round'],
   emom: ['Every minute', 'Start a set at the top of each minute'], intervals: ['Intervals', 'Hard and easy, with a timer'], steady: ['Steady cardio', 'One easy pace'], mobility: ['Mobility', 'Guided holds and slow reps'], cooldown: ['Cooldown', 'A few minutes to finish'],
 };
-const it = (ex, more = {}) => ({ ex, sets: EX[ex].sets, n: EX[ex].n, kg: EX[ex].kg, ...more });
+const it = (ex, more = {}) => { const { hit, ...x } = ['Cardio', 'Mobility'].includes(EX[ex].pattern) ? { ex, sets: EX[ex].sets, n: EX[ex].n, kg: EX[ex].kg } : startAt(ex); return { ...x, ...more }; };
 const mk = {
   warmup: () => ({ type: 'warmup', items: [{ r: 'warmup' }] }), sets: (l = []) => ({ type: 'sets', rest: 75, items: l }), superset: (l = [], rounds = 3) => ({ type: 'superset', rounds, rest: 60, items: l }), circuit: (l = [], rounds = 3) => ({ type: 'circuit', rounds, rest: 60, items: l }),
   emom: (l = []) => ({ type: 'emom', min: 10, items: l }), intervals: (ex = 'rowint', iv = [8, 60, 60]) => ({ type: 'intervals', items: [{ ex, iv }] }), steady: (ex = 'easyrow', n = 20) => ({ type: 'steady', items: [it(ex, { n })] }),
@@ -68,13 +69,13 @@ on({
   bKg: (i, j, d) => { const x = B.blocks[i].items[j]; x.kg = stepKg(x.ex, x.kg, +d) ?? x.kg; refresh(); },
   bUp: (i, j) => { const l = B.blocks[i].items; const [x] = l.splice(+j, 1); l.splice(j - 1, 0, x); closeSheet(); refresh(); }, bRemove: (i, j) => { B.blocks[i].items.splice(+j, 1); if (!B.blocks[i].items.length) B.blocks.splice(+i, 1); closeSheet(); refresh(); },
   bSave: () => { const w = { name: B.name.trim() || 'My workout', min: total(), blocks: structuredClone(B.blocks) }; const k = S.saved.findIndex((x) => x.name === w.name); if (k < 0) S.saved.push(w); else S.saved[k] = w; popToRoot(); showTab('today'); toast('Saved. It is on Today, under Something else.'); },
-  bStart: () => startWorkout({ id: 'own', name: B.name.trim() || 'My workout', items: B.blocks.flatMap((b) => b.items.map((x, j) => (perRound(b) ? { ...x, sets: b.rounds, note: `${T[b.type][0]} with ${b.items.filter((_, k) => k !== j).map(itemName).join(', ') || 'one exercise'}` } : b.type === 'emom' ? { ex: 'emom', sets: 1, n: b.min, kg: x.kg, note: `${x.n} ${itemName(x)} each minute` } : x))) }),
+  bStart: () => startWorkout({ id: 'own', name: B.name.trim() || 'My workout', items: B.blocks.flatMap((b) => b.items.map((x, j) => (perRound(b) ? { ...x, sets: b.rounds, rest: b.rest, grp: `g${B.blocks.indexOf(b)}`, note: `${T[b.type][0]} with ${b.items.filter((_, k) => k !== j).map(itemName).join(', ') || 'one exercise'}` } : b.type === 'emom' ? { ex: 'emom', sets: 1, n: b.min, kg: x.kg, note: `${x.n} ${itemName(x)} each minute` } : b.rest && x.ex ? { ...x, rest: b.rest } : x))) }),
 });
 function addTo(i, fresh) { const b = B.blocks[i]; pickExercises({ done: (ids) => b.items.push(...ids.map((x) => it(x, b.type === 'sets' ? {} : { sets: 1 }))) }); }
 
 /* ---------- make me a session ---------- */
 const M = { min: 30, focus: 'auto', kit: null };
-const FOCUS = { auto: ['Whatever is behind', ''], strength: ['Strength, whole body', 'Every main pattern'], upper: ['Strength, upper body', 'Push and pull, then arms and shoulders'], lower: ['Strength, lower body', 'Squat, hinge and core'], vo2: ['VO2 max', 'Hard intervals'], end: ['Endurance', 'Easy, steady cardio'], mob: ['Mobility', 'Guided flow'] };
+const FOCUS = { auto: ['Whatever is behind', ''], strength: ['Strength, whole body', 'Squat, push, pull and hinge'], upper: ['Strength, upper body', 'Push and pull, then arms and shoulders'], lower: ['Strength, lower body', 'Squat, hinge and core'], vo2: ['VO2 max', 'Hard intervals'], end: ['Endurance', 'Easy, steady cardio'], mob: ['Mobility', 'Guided flow'] };
 const behind = () => (slot('tue').status === 'done' ? 'end' : 'vo2');
 const any = (l) => l[Math.floor(Math.random() * l.length)];
 function generate() {
@@ -84,9 +85,10 @@ function generate() {
   if (['strength', 'upper', 'lower'].includes(f)) {
     const fin = M.min >= 45; if (fin) left -= 5;
     const ids = choose(f === 'upper' && M.min <= 30 ? shortUpper() : DAYS[f === 'strength' ? 'whole' : f], M.kit);
-    for (const id of ids) { const x = it(id); if (minutes([x]) > left && left >= 4) x.sets = 2; if (minutes([x]) <= left) push2(x); }
+    const mains = ids.filter((id) => EX[id].main).slice(0, 4).map((id) => it(id)); for (let i = mains.length - 1; i >= 0 && minutes(mains) > left; i -= 1) mains[i].sets = 2; // two sets of every pattern beats three sets of some
+    for (const id of ids) { const x = mains.find((m) => m.ex === id) || it(id); if (minutes([x]) > left && left >= 4) x.sets = 2; if (minutes([x]) <= left) push2(x); }
     if (fin) { left += 5; push2({ r: ROUTINES.mon.moves.every((m) => have(m, M.kit)) ? 'mon' : 'fri' }); }
-    return done(FOCUS[f][0], 'Big lifts first, smaller ones after, from the equipment you ticked. New exercises start light so you can find your level.');
+    return done(FOCUS[f][0], 'Your main lifts, at the level you have reached. They stay the same so you can progress them. Try another changes the smaller ones.');
   }
   if (f === 'mob') { const l = ['sat', 'thu', 'wed', 'mon', 'fri'].sort(() => Math.random() - 0.5); for (const r of l) if (ROUTINES[r].min <= left) push2({ r }); return done('Mobility', 'Guided holds and slow reps. Nothing that tires you for tomorrow.'); }
   if (f === 'end') { const n = Math.max(5, Math.min(left, 45) - (left > 25 ? 5 : 0)); push2(it(cardio('Endurance', M.kit) || 'walk', { n })); if (left >= 5) push2({ r: any(['fri', 'wed', 'mon']) }); return done('Easy cardio', 'Counts towards your weekly endurance time. Keep it easy enough to talk.'); }
@@ -101,13 +103,13 @@ const makeScreen = { title: 'Make me a session', group: true, large: true,
     <p class="gh">Focus</p><ul class="list" role="radiogroup">${Object.entries(FOCUS).map(([k, [a, b]]) => radio({ label: a, sub: k === 'auto' ? `${FOCUS[behind()][0]} this week` : b, on: M.focus === k, act: `mFocus:${k}` })).join('')}</ul>`,
   bar: () => '<button class="btn main" data-do="mGo">Make session</button>' };
 const madeScreen = { title: 'Your session', body: () => { const g = M.out; return `<h2 class="title">${g.name}</h2><p class="lede">About ${minutes(g.items)} min</p><div class="actions"><button class="btn main" data-do="mStart">Start</button><button class="ib disc" data-do="mMore" aria-label="More">${ic('more')}</button></div><p style="margin-bottom:10px">${g.why}</p>
-    <ul class="list">${g.items.map((x) => `<li><button class="row" data-do="${x.r ? `mRoutine:${x.r}` : `openEx:${x.ex}`}"><span class="g"><span>${esc(itemName(x))}</span><span class="sub num">${esc(target(x))}</span></span>${ic('chev', 'chev')}</button></li>`).join('')}</ul><button class="btn text" data-do="mAgain" style="margin-top:12px">Try another</button>`; } };
+    <ul class="list">${g.items.map((x, i) => `<li><button class="row" data-do="${x.r ? `mRoutine:${x.r}` : x.iv ? `openEx:${x.ex}` : `openItem:made:${i}`}"><span class="g"><span>${esc(itemName(x))}</span><span class="sub num">${esc(target(x))}</span></span>${ic('chev', 'chev')}</button></li>`).join('')}</ul><button class="btn text" data-do="mAgain" style="margin-top:12px">Try another</button>`; } };
 on({
   make: () => { closeSheet(true); M.kit = [...S.kit[S.loc]]; push(makeScreen); }, mMin: (v) => { M.min = +v; refresh(); }, mFocus: (v) => { M.focus = v; refresh(); },
   mLoc: (l) => { S.loc = l; M.kit = [...S.kit[l]]; refresh(); },
   mKit: () => sheet({ title: 'Equipment today', tall: true, right: () => `<button class="ib" data-do="mAll">${M.kit.length ? 'None' : 'All'}</button>`, body: () => `<ul class="list">${S.kit[S.loc].map((e) => pick({ label: EQ[e] || EQ1[e], on: M.kit.includes(e), act: `mEq:${e}` })).join('')}</ul>`, bar: () => '<button class="btn main" data-do="closeSheet">Done</button>', onClose: () => setTimeout(refresh) }),
   mAll: () => { M.kit = M.kit.length ? [] : [...S.kit[S.loc]]; refresh(); }, mEq: (e) => { M.kit = M.kit.includes(e) ? M.kit.filter((x) => x !== e) : [...M.kit, e]; refresh(); },
-  mGo: () => { M.out = generate(); push(madeScreen); }, mAgain: () => { const a = JSON.stringify(M.out.items); for (let i = 0; i < 4 && JSON.stringify(M.out.items) === a; i++) M.out = generate(); refresh(); toast(JSON.stringify(M.out.items) === a ? 'That is the only fit. Try another focus or more equipment.' : 'Here is another'); },
+  mGo: () => { M.out = S.made = { id: 'made', status: 'upcoming', ...generate() }; push(madeScreen); }, mAgain: () => { const a = JSON.stringify(M.out.items); for (let i = 0; i < 4 && JSON.stringify(M.out.items) === a; i++) M.out = S.made = { id: 'made', status: 'upcoming', ...generate() }; refresh(); toast(JSON.stringify(M.out.items) === a ? 'Main lifts stay the same. More time adds smaller exercises.' : 'Here is another'); },
   mStart: () => startWorkout({ id: 'made', name: M.out.name, items: M.out.items }), mMore: () => menu(M.out.name, [['Edit in the builder', 'mEdit'], ['Try another', 'mAgain']]), mEdit: () => openBuilder(M.out.name, fromItems(M.out.items)),
   mRoutine: (r) => sheet({ title: ROUTINES[r].name, body: () => `<ul class="list">${ROUTINES[r].moves.map((m) => `<li><div class="row">${esc(EX[m].name)}</div></li>`).join('')}</ul>` }),
 });

@@ -3,6 +3,7 @@ import { EX, eqText, PATTERNS, HISTORY } from './data.js';
 import { S, slot, have } from './state.js';
 import { $, on, root, push, refresh, sheet, closeSheet, menu, toast, esc, ic, fig, link, pick, target, plural } from './ui.js';
 import { openSwap, swapItem, doseText } from './today.js';
+import { pathOf } from './paths.js';
 import { addToWorkout } from './build.js';
 
 const kit = (e) => eqText(e, S.kit[S.loc]);
@@ -38,10 +39,11 @@ export const exerciseScreen = (id, ctx) => ({
     const video = `https://www.youtube.com/results?search_query=${encodeURIComponent(e.search || `${e.name} form`)}`;
     return `${e.fig ? fig(e.fig, 'wide', `Drawing of ${e.name}. ${e.cue}`) : ''}${NEW.includes(e.fig) ? '<p class="foot" style="margin:-8px 0 14px">New drawing, waiting for your approval</p>' : ''}
     <h1 class="large">${esc(e.name)}</h1><p style="margin-top:8px">${esc(e.cue)}</p>
-    ${it && s.status !== 'done' ? `<h3 class="sec">${s.id === S.today ? 'Today' : s.day}</h3><p class="num">${esc(target(it))}</p>${it.why ? `<p class="sub">${esc(it.why)}</p>` : ''}<div class="actions" style="margin-bottom:0"><button class="btn" data-do="daySwap:${ctx.slot}:${ctx.i}">Swap exercise</button></div>` : ''}
+    ${it && s.status !== 'done' ? `<h3 class="sec">${s.id === S.today ? 'Today' : s.id === 'made' ? 'This session' : s.day}</h3><p class="num">${esc(target(it))}</p>${it.why ? `<p class="sub">${esc(it.why)}</p>` : ''}<div class="actions" style="margin-bottom:0"><button class="btn" data-do="daySwap:${ctx.slot}:${ctx.i}">Swap exercise</button></div>` : ''}
     <ul class="list" style="margin-top:${it ? 16 : 20}px"><li><a class="row act" href="${video}" target="_blank" rel="noopener"><span class="g">Watch a video</span></a></li>
     ${[['Works', e.muscles], ['Needs', kit(e)], ['Level', e.level], ...(e.dose ? [['Dose', doseText(e.dose)]] : [])].map(([a, b]) => `<li><div class="row"><span class="g">${a}</span><span class="v">${esc(b)}</span></div></li>`).join('')}
     <li><div class="row"><span class="g"><span>Moving up</span><span class="sub">${esc(e.prog)}</span></span></div></li></ul>
+    ${['Cardio', 'Mobility'].includes(e.pattern) ? '' : `<ul class="list" style="margin-top:0;border-top:.5px solid var(--line)">${link({ label: 'Path and forecast', sub: pathOf(e.id).stages.length > 1 ? 'What comes next, and where you could be in a year' : 'Where you could be in a year', act: `lift:${e.id}` })}</ul>`}
     ${e.easier || e.harder ? `<h3 class="sec">Versions</h3><ul class="list">${e.easier ? link({ label: EX[e.easier].name, sub: 'Easier', act: `openEx:${e.easier}` }) : ''}${e.harder ? link({ label: EX[e.harder].name, sub: 'Harder', act: `openEx:${e.harder}` }) : ''}</ul>` : ''}
     ${h ? `<h3 class="sec">Your history</h3><ul class="list">${[...h].reverse().map(([w, kg, n]) => `<li><div class="row num"><span class="g">${w}</span><span class="v">${kg} kg × ${n}</span></div></li>`).join('')}</ul>` : ''}`;
   },

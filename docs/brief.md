@@ -18,6 +18,10 @@ One app that plans and guides all home training: strength, VO2 max, endurance an
 8. **Every new block starts with a choice:** balanced, strength first, VO2 max and endurance first, or rotating focus. Show how the last block went first.
 9. **Demos: drawings plus a video link.** Same style as the 16 mobility drawings (near side, far side, props, red arrows; light and dark). Drawn in batches, each batch checked by the owner. No third-party photos.
 10. **Name:** HomeGym (working name). Repository `homegym`. Keep the display name in one place so it is easy to change. Storage names start with `homegym-`.
+11. **Progress before variety.** Main lifts stay the same for the whole block. Only the smaller exercises change.
+12. **Every exercise leads somewhere:** more reps, then more weight, then a harder version. At the top of what the equipment allows, the app suggests the next exercise (for example goblet squat, then split squat, then Bulgarian split squat). The person decides when to change.
+13. **Estimates at 3, 6 and 12 months,** if training continues as it has. Shown as a range, slowing over time, labelled as an estimate, and with what is possible on the equipment owned. Not shown before four weeks of results, or for teenagers.
+14. **Built for years:** any past or future week can be opened, a year of blocks is suggested, the plan can be paused, three misses at one level offers a choice, and every session counts, planned or not.
 
 ## 2. What the mainstream apps offer
 

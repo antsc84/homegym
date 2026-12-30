@@ -1,7 +1,9 @@
-// Today, the shared day view, Plan and Progress.
-import { EX, eqText, ROUTINES, HISTORY } from './data.js';
+// Today, the shared day view, and swapping.
+import { EX, eqText, ROUTINES } from './data.js';
 import { S, slot, options } from './state.js';
-import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, radio, seg, itemName, target, minutes, plural } from './ui.js';
+import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, radio, seg, itemName, target, minutes, plural, mmss } from './ui.js';
+import { startAt } from './paths.js';
+import { tipRows } from './progress.js';
 import { startWorkout } from './workout.js';
 
 const isDone = (s) => s.status === 'done';
@@ -21,12 +23,12 @@ export function dayView(s) {
     : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
   return `<h2 class="title">${esc(s.name)}</h2><p class="lede">${dayStatus(s)}</p>
   <div class="actions"><button class="btn ${btn[2]}" data-do="${btn[1]}">${btn[0]}</button><button class="ib disc" data-do="dayMenu:${s.id}" aria-label="More for ${esc(s.name)}">${ic('more')}</button></div>
-  <ul class="list">${s.items.map((it, i) => dayRow(s, it, i)).join('')}</ul>`;
+  ${!isDone(s) && !active && !s.far && minutes(s.full || s.items) > 20 ? `<button class="btn text" style="margin:-8px 0 2px" data-do="trim:${s.id}">${s.full ? 'Shortened. Change it' : 'Short on time?'}</button>` : ''}  <ul class="list">${s.items.map((it, i) => dayRow(s, it, i)).join('')}</ul>`;
 }
 const U = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' };
 function dayRow(s, it, i) {
   const done = isDone(s); const e = EX[it.ex];
-  const text = done && it.got && !it.r ? [it.kg ? `${it.kg} kg` : '', it.note, `${it.got.join(', ')} ${U[e.unit]}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it);
+  const text = done && it.got && !it.r ? [it.kg ? `${it.kg} kg` : '', it.note, `${e.race ? mmss(it.got[0]) : `${it.got.join(', ')} ${U[e.unit]}`}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it);
   const extra = done ? it.next : /^(One more|Best)/.test(it.why || '') ? '' : it.why;
   return `<li><button class="row" data-do="openItem:${s.id}:${i}"><span class="g"><span>${esc(itemName(it))}</span><span class="sub num">${esc(text)}</span>${extra ? `<span class="sub">${esc(extra)}</span>` : ''}</span>${done && it.got ? `${ic('check', 'tick')}<span class="sr">Done</span>` : ic('chev', 'chev')}</button></li>`;
 }
@@ -41,13 +43,16 @@ root('today', {
   title: 'Today', large: true,
   actions: () => `<button class="ib" data-do="addMenu" aria-label="New workout">${ic('plus')}</button><button class="ib" data-do="profile" aria-label="Profile and settings">${ic('person')}</button>`,
   body() {
+    if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${extras()}${other()}`;
     const s = slot(S.sel); const here = S.week.filter((x) => x.moved === s.id); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
     return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s)}
     ${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: x.name, sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}
     ${s.id === S.today && missed.length ? `<h3 class="sec">Earlier this week</h3><ul class="list">${missed.map((x) => link({ label: x.name, sub: `Missed ${x.day}. Do it, move it or skip it.`, act: `pickDay:${x.id}` })).join('')}</ul>` : ''}
-    ${s.id === S.today ? `<h3 class="sec">Something else</h3><ul class="list">${link({ label: 'Make me a session', sub: 'Pick a time and a focus', act: 'make' })}${link({ label: 'Build your own', sub: 'Blank, from a template or a past session', act: 'buildStart' })}${S.saved.map((w, i) => link({ label: w.name, sub: `Your workout, about ${w.min} min`, act: `openSaved:${i}` })).join('')}</ul>` : ''}`;
+    ${s.id === S.today ? `${extras()}${tipRows()}${other()}` : ''}`;
   },
 });
+const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
+const other = () => `<h3 class="sec">Something else</h3><ul class="list">${link({ label: 'Make me a session', sub: 'Pick a time and a focus', act: 'make' })}${link({ label: 'Build your own', sub: 'Blank, from a template or a past session', act: 'buildStart' })}${S.saved.map((w, i) => link({ label: w.name, sub: `Your workout, about ${w.min} min`, act: `openSaved:${i}` })).join('')}</ul>`;
 
 export const dayScreen = (id) => ({ title: slot(id).name, body: () => dayView(slot(id)) });
 on({
@@ -58,7 +63,7 @@ on({
   dayMenu(id) {
     const s = slot(id); const done = isDone(s);
     menu(s.name, [
-      ...(done ? [] : [['Move to another day', `moveDay:${id}`], [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
+      ...(done || s.far ? [] : [['Move to another day', `moveDay:${id}`], [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
       ['Edit a copy', `buildFrom:${id}`, '', 'Opens in the workout builder'],
     ]);
   },
@@ -84,7 +89,7 @@ on({ fix(id, i, j, d) { const g = slot(id).items[i].got; g[j] = Math.max(0, g[j]
 
 /* ---------- swap ---------- */
 let sw = null;
-export function openSwap(ex, session, apply) { sw = { ex, session, apply, scope: 'session', to: null }; swapSheet(); }
+export function openSwap(ex, session, apply, scope = 'session') { sw = { ex, session, apply, scope, to: null }; swapSheet(); }
 function swapSheet() {
   sheet({ title: `Swap ${EX[sw.ex].name}`, tall: true,
     body() {
@@ -105,22 +110,4 @@ on({
   neverAsk: (id) => ask(`Never show ${EX[id].name}?`, 'It leaves your plan and suggestions. Its history stays, and you can bring it back from the Library.', [['Never show it', `neverDo:${id}`, 'danger'], ['Cancel', null]]),
   neverDo(id) { S.never.add(id); refresh(); toast('Hidden. Pick what replaces it.'); },
 });
-export const swapItem = (it, to) => { const e = EX[to]; const same = EX[it.ex].unit === e.unit; Object.assign(it, { ex: to, sets: e.sets, n: e.n, kg: e.kg, note: undefined, why: 'First time: start easy, find your level', last: null }); if (!same) it.iv = undefined; };
-
-/* ---------- plan ---------- */
-const planLight = [4, 8];
-root('plan', {
-  title: 'Plan', large: true,
-  body: () => `<p class="lede">12-week program, week 6</p>
-  <div class="block12" role="img" aria-label="Week 6 of 12. Weeks 4 and 8 are lighter.">${Array.from({ length: 12 }, (_, i) => `<i class="${i < 6 ? 'on' : ''} ${planLight.includes(i + 1) ? 'l' : ''}"></i>`).join('')}</div><p class="foot">Short bars are lighter weeks.</p>
-  <h3 class="sec">This week</h3><ul class="list">${S.week.map((s) => link({ label: s.name, sub: dayStatus(s), act: `openDay:${s.id}` })).join('')}</ul>
-  <h3 class="sec">Balance</h3><div class="bal">${S.balance.map(([n, a, b, t]) => `<div><div class="top"><span>${n}</span><span class="dim">${t}</span></div><div class="track"><i style="width:${(100 * a) / b}%"></i></div></div>`).join('')}</div>
-  <h3 class="sec">Next</h3><ul class="list">${link({ label: 'Start a new block', sub: 'See how this one went, then choose a focus', act: 'newBlock' })}</ul>`,
-});
-
-/* ---------- progress ---------- */
-root('progress', {
-  title: 'Progress', large: true,
-  body: () => `<p class="lede">Since week 1</p><h3 class="sec">Exercises</h3><ul class="list">${Object.entries(HISTORY).map(([id, h]) => link({ label: EX[id].name, sub: `${h[0][1]} kg × ${h[0][2]}, now ${h[h.length - 1][1]} kg × ${h[h.length - 1][2]}`, act: `openEx:${id}` })).join('')}</ul>
-  <h3 class="sec">Retests</h3><ul class="list">${[['Dead hang', '28 sec, now 40 sec'], ['2 km row', '9:12, now 8:58']].map(([a, b]) => `<li><div class="row"><span class="g"><span>${a}</span><span class="sub num">${b}</span></span></div></li>`).join('')}</ul><p class="foot" style="margin-top:10px">Next retest at the end of week 8.</p>`,
-});
+export const swapItem = (it, to) => { const s = startAt(to); const same = EX[it.ex].unit === EX[to].unit; const { hit, ...x } = s; Object.assign(it, { kg: undefined, note: undefined }, x, { why: S.level[to] ? 'Where you left it' : 'First time: start easy, find your level', last: null }); if (!same) it.iv = undefined; };

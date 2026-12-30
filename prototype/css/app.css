@@ -268,3 +268,17 @@ button.row:active { opacity: .55; }
 .xl .pane .body > .lede { order: 2; }
 @media (max-height: 660px) { .lift .fig { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- numbers you can tap, typed entry, forecast ---------- */
+.big button.n { display: block; border-radius: 12px; min-height: 48px; }
+.pop.type { top: 30%; }
+.entry { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 14px 6px 0; border-radius: 16px; background: var(--fill); padding: 8px 14px; color: var(--label2); }
+.entry input { width: 4.2em; min-width: 0; border: 0; background: none; outline: none; text-align: right; font-size: 40px; font-weight: 700; color: var(--label); font-variant-numeric: tabular-nums; }
+.entry:focus-within { box-shadow: 0 0 0 2px var(--accent-text); }
+.pop .entry + .btn { margin-top: 18px; }
+.ahead { display: block; width: 100%; height: auto; margin: 14px 0 2px; overflow: visible; }
+.ahead text { font-size: 12px; fill: var(--label2); }
+.ahead text.v { font-size: 13px; font-weight: 600; fill: var(--label); }
+.xl .ahead { display: none; }
+.val { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.xl .val { flex-basis: 100%; }
