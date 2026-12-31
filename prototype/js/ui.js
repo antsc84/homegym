@@ -194,6 +194,13 @@ let tt; export function toast(t) { $('.toast')?.remove(); const d = document.cre
 
 /* ---------- shared pieces ---------- */
 /** The one menu, in the same corner of every tab. */
+/** A session's name with its "..." on the same line. */
+export const sessionHead = (name, act) => `<div class="head"><h2 class="title">${esc(name)}</h2><button class="ib" data-do="${act}" aria-label="More for ${esc(name)}">${ic('more')}</button></div>`;
+/** A session's list, with a divider between warm-up, strength, cardio and mobility. */
+export function sections(items, row) {
+  const part = (x) => (x.r === 'warmup' ? 'warm' : x.r ? 'mobility' : x.iv || EX[x.ex].pattern === 'Cardio' ? 'cardio' : 'strength');
+  return `<ul class="list">${items.map((x, i) => (i && part(x) !== part(items[i - 1]) ? '</ul><hr class="cut"><ul class="list">' : '') + row(x, i)).join('')}</ul>`;
+}
 export const menuButton = () => `<button class="ib" data-do="mainMenu" aria-label="Menu">${ic('list')}</button>`;
 export const seg = (label, opts, val, act) => `<div class="seg" role="radiogroup" aria-label="${esc(label)}">${opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<button role="radio" aria-checked="${String(v) === String(val)}" data-do="${act}:${v}">${esc(l)}</button>`; }).join('')}</div>`;
 export const pick = ({ label, sub, on: sel, act, extra = '' }) => `<li><button class="row ${sel ? 'on' : ''}" role="checkbox" aria-checked="${!!sel}" data-do="${act}"><span class="g"><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${extra}<span class="mark">${ic('check')}</span></button></li>`;

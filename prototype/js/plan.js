@@ -70,7 +70,7 @@ export function buildBlock(rows, from, focus) {
     if (ids?.length) return { ...o, kind: 'Strength', items: [R('warmup'), ...ids.map(it), R(['mon', 'wed', 'fri'][i % 3])] };
     if (/nterval/.test(a)) return { ...o, kind: 'VO2 max', items: [R('warmup'), { ex: iv, iv: [8, 60, 60] }] };
     return { ...o, kind: 'Endurance', items: [{ ex: have('easyrow') ? 'easyrow' : 'walk', sets: 1, n: /^Long/.test(a) ? 40 : 25 }, R('thu')] }; });
-  for (const n of Object.keys(S.weeks)) if (+n > NOW) delete S.weeks[n]; S.next = { week }; S.nextFrom = from; if (focus) S.year[1] = { focus, why: S.year[1].focus === focus ? S.year[1].why : 'Your choice' };
+  const redo = Math.min(from, S.nextFrom); for (const n of Object.keys(S.weeks)) if (+n >= redo) delete S.weeks[n]; /* earlier weeks keep their changes */ S.next = { week }; S.nextFrom = from; if (focus) S.year[1] = { focus, why: S.year[1].focus === focus ? S.year[1].why : 'Your choice' };
 }
 
 /* ---------- time off, and shorter sessions ---------- */

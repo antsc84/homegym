@@ -1,28 +1,29 @@
 // Today, the shared day view, and swapping.
 import { EX, eqText, ROUTINES } from './data.js';
 import { S, slot, options } from './state.js';
-import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, menuButton, radio, seg, itemName, target, minutes, plural, mmss } from './ui.js';
+import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, menuButton, sessionHead, sections, radio, seg, itemName, target, minutes, plural, mmss } from './ui.js';
 import { startAt } from './paths.js';
 import { startWorkout } from './workout.js';
 
 const isDone = (s) => s.status === 'done';
 const when = (s) => (s.moved ? S.week.find((x) => x.id === s.moved) : s);
 export const dayStatus = (s) => {
-  const min = `about ${minutes(s.items)} min`; const d = when(s);
+  const min = `about ${minutes(s.items)} min${s.full ? ', shortened' : ''}`; const d = when(s);
   if (s.status === 'done') return `Done ${s.doneOn || s.day}, ${s.took} min`;
   if (s.moved) return `Moved to ${d.day}, ${min}`;
   return { missed: `Missed ${s.day}, ${min}`, today: `Today, ${min}`, upcoming: `${s.day}, ${min}`, optional: `${s.day}, optional, ${min}`, skipped: `Skipped ${s.day}`, rest: s.day }[s.status];
 };
 
-/** One layout for every day: title, status, button and menu in the same place, then the list. */
+const canTrim = (s) => !isDone(s) && S.active !== s.id && !s.far && minutes(s.full || s.items) > 20;
+/** One layout for every day: name and menu on one line, status, a full-width button, then the list. */
 export function dayView(s, notes = '') {
   if (s.status === 'rest') return `<h2 class="title">Rest day</h2><p class="lede">${s.day}. Nothing planned.</p>`;
   const active = S.active === s.id;
   const btn = isDone(s) ? ['Edit results', `editDone:${s.id}`, ''] : active ? ['Continue', `start:${s.id}`, 'main']
     : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
-  return `<h2 class="title">${esc(s.name)}</h2><p class="lede">${dayStatus(s)}</p>
-  <div class="actions"><button class="btn ${btn[2]}" data-do="${btn[1]}">${btn[0]}</button><button class="ib disc" data-do="dayMenu:${s.id}" aria-label="More for ${esc(s.name)}">${ic('more')}</button></div>
-  ${!isDone(s) && !active && !s.far && minutes(s.full || s.items) > 20 ? `<button class="btn text" style="margin:-8px 0 2px" data-do="trim:${s.id}">${s.full ? 'Shortened. Change it' : 'Short on time?'}</button>` : ''}${notes}<ul class="list">${s.items.map((it, i) => dayRow(s, it, i)).join('')}</ul>`;
+  return `${sessionHead(s.name, `dayMenu:${s.id}`)}<p class="lede">${dayStatus(s)}</p>
+  <div class="actions"><button class="btn ${btn[2]}" data-do="${btn[1]}">${btn[0]}</button></div>
+  ${notes}${sections(s.items, (it, i) => dayRow(s, it, i))}`;
 }
 const U = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' };
 function dayRow(s, it, i) {
@@ -63,6 +64,7 @@ on({
   dayMenu(id) {
     const s = slot(id); const done = isDone(s);
     menu(s.name, [
+      ...(canTrim(s) ? [s.full ? ['Change the length', `trim:${id}`, '', `Now about ${minutes(s.items)} min`] : ['Short on time?', `trim:${id}`, '', 'Pick a shorter version']] : []),
       ...(done || s.far ? [] : [['Move to another day', `moveDay:${id}`], [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
       ['Edit a copy', `buildFrom:${id}`, '', 'Opens in the workout builder'],
     ]);

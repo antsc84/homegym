@@ -81,6 +81,10 @@ svg.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor;
 h1.large { font-size: var(--t-large); line-height: 1.12; font-weight: 700; letter-spacing: -.012em; }
 h2.title { font-size: var(--t-1); line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
 h3.sec { font-size: var(--t-2); line-height: 1.2; font-weight: 700; margin: 32px 0 4px; }
+.head { display: flex; align-items: flex-start; gap: 8px; margin-right: -10px; }
+.head .title { flex: 1; min-width: 0; }
+.head .ib { margin: calc((1.15 * var(--t-1) - 44px) / 2) 0 calc((1.15 * var(--t-1) - 44px) / 2) 0; }
+.cut { height: 8px; margin: 10px calc(-1 * var(--m)); border: 0; background: light-dark(#ebebf0, #1f1f22); }
 .lede { margin-top: 4px; color: var(--label2); }
 
 .tabbar { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 4px calc(var(--safe-b) + 4px);

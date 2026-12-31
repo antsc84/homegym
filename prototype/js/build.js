@@ -1,7 +1,7 @@
 // Build your own, and "Make me a session".
 import { EX, EQ, EQ1, ROUTINES } from './data.js';
 import { S, slot, have, stepKg } from './state.js';
-import { on, push, pop, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, seg, pick, radio, stepper, itemName, target, minutes, plural, showTab } from './ui.js';
+import { on, push, pop, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, seg, pick, radio, stepper, itemName, target, minutes, plural, showTab, sessionHead, sections } from './ui.js';
 import { pickExercises, onType } from './library.js';
 import { startAt } from './paths.js';
 import { choose, remember, cardio, DAYS, shortUpper } from './pick.js';
@@ -102,8 +102,8 @@ const makeSheet = { title: 'Change session', tall: true,
     <p class="gh">Equipment</p>${seg('Location', Object.keys(S.kit), S.loc, 'mLoc')}<ul class="list" style="margin-top:12px">${link({ label: M.kit.length === S.kit[S.loc].length ? `Everything at ${S.loc}` : M.kit.length ? `${plural(M.kit.length, 'item')} of ${S.kit[S.loc].length}` : 'No equipment', sub: 'Change it for this session only', act: 'mKit' })}</ul>
     <p class="gh">Focus</p><ul class="list" role="radiogroup">${Object.entries(FOCUS).map(([k, [a, b]]) => radio({ label: a, sub: k === 'auto' ? `${FOCUS[behind()][0]} this week` : b, on: M.focus === k, act: `mFocus:${k}` })).join('')}</ul>`,
   bar: () => '<button class="btn main" data-do="mGo">Update session</button>' };
-const madeScreen = { title: 'Your session', body: () => { const g = M.out; return `<h2 class="title">${g.name}</h2><p class="lede">About ${minutes(g.items)} min</p><ul class="list" style="margin-top:10px"><li><button class="row" data-do="mChange"><span class="g sub">${M.min} min, ${S.loc}, ${FOCUS[M.focus][0].toLowerCase()}${M.kit.length < S.kit[S.loc].length ? ', less equipment' : ''}</span><span style="color:var(--accent-text)">Change</span></button></li></ul><div class="actions"><button class="btn main" data-do="mStart">Start</button><button class="ib disc" data-do="mMore" aria-label="More">${ic('more')}</button></div><p style="margin-bottom:10px">${g.why}</p>
-    <ul class="list">${g.items.map((x, i) => `<li><button class="row" data-do="${x.r ? `mRoutine:${x.r}` : x.iv ? `openEx:${x.ex}` : `openItem:made:${i}`}"><span class="g"><span>${esc(itemName(x))}</span><span class="sub num">${esc(target(x))}</span></span>${ic('chev', 'chev')}</button></li>`).join('')}</ul><button class="btn text" data-do="mAgain" style="margin-top:12px">Try another</button>`; } };
+const madeScreen = { title: 'Your session', body: () => { const g = M.out; return `${sessionHead(g.name, 'mMore')}<p class="lede">About ${minutes(g.items)} min</p><ul class="list" style="margin-top:10px"><li><button class="row" data-do="mChange"><span class="g sub">${M.min} min, ${S.loc}, ${FOCUS[M.focus][0].toLowerCase()}${M.kit.length < S.kit[S.loc].length ? ', less equipment' : ''}</span><span style="color:var(--accent-text)">Change</span></button></li></ul><div class="actions"><button class="btn main" data-do="mStart">Start</button></div><p style="margin-bottom:10px">${g.why}</p>
+    ${sections(g.items, (x, i) => `<li><button class="row" data-do="${x.r ? `mRoutine:${x.r}` : x.iv ? `openEx:${x.ex}` : `openItem:made:${i}`}"><span class="g"><span>${esc(itemName(x))}</span><span class="sub num">${esc(target(x))}</span></span>${ic('chev', 'chev')}</button></li>`)}<button class="btn text" data-do="mAgain" style="margin-top:12px">Try another</button>`; } };
 on({
   make: () => { closeSheet(true); if (M.loc !== S.loc) { M.kit = [...S.kit[S.loc]]; M.loc = S.loc; } M.out = S.made = { id: 'made', status: 'upcoming', ...generate() }; push(madeScreen); }, mChange: () => sheet(makeSheet), mMin: (v) => { M.min = +v; refresh(); }, mFocus: (v) => { M.focus = v; refresh(); },
   mLoc: (l) => { S.loc = M.loc = l; M.kit = [...S.kit[l]]; refresh(); },
