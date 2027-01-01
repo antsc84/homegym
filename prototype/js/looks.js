@@ -1,53 +1,59 @@
-// Five design concepts, drawn from the same sessions and actions as the current design.
-import { EX, ROUTINES } from './data.js';
+// Design concepts, drawn from the same sessions and actions as the current design. Combined takes the best of the others.
+import { EX, HISTORY, ROUTINES, eqText, restOf } from './data.js';
 import { S } from './state.js';
-import { on, refresh, esc, ic, link, mmss, menuButton, minutes, itemName, parts, plural, sections, sessionHead, target } from './ui.js';
+import { $, on, sheet, esc, fig, ic, link, mmss, menuButton, minutes, itemName, parts, plural, sections, sessionHead, target } from './ui.js';
 import { poseOf, studio } from './poses.js';
 import { stats, NOW } from './plan.js';
+import { doseText, lineOf } from './today.js';
 
-export const LOOKS = [['current', 'Current', 'Plain lists, as it has been'], ['cards', 'Soft cards', 'White cards on grey, floating tab bar'], ['bold', 'Bold days', 'Big weekday names that open in place'], ['landscapes', 'Landscapes', 'A scene for each day'], ['studio', 'Studio blue', 'Calm blue, silhouettes, swipe to start'], ['charcoal', 'Charcoal', 'Dark tiles with your numbers']];
+export const LOOKS = [['mix', 'Combined', 'The parts you picked, in one design'], ['cards', 'Soft cards', 'White cards on grey, floating tab bar'], ['landscapes', 'Landscapes', 'A scene for each day'], ['studio', 'Studio blue', 'Calm blue, silhouettes'], ['charcoal', 'Charcoal', 'Dark tiles with your numbers'], ['current', 'Plain lists', 'The design before these']];
 
-on({ tick: (id, i) => { const k = `${id}:${i}`; S.ticks[k] = !S.ticks[k]; refresh(); } });
 /** The day's status without its length, where the length has its own pill. */
 const brief = (h, s) => h.status(s).replace(/, (about )?\d+ min/, '');
 const count = (s) => s.items.filter((x) => x.ex).length;
 const howMany = (s) => (count(s) ? plural(count(s), 'exercise') : plural(s.items.length, 'part'));
 const mins = (s) => (s.status === 'done' ? s.took : minutes(s.items));
 const isRest = (s) => s.status === 'rest';
-const doneText = (s, it) => { const e = EX[it.ex]; return s.status === 'done' && Array.isArray(it.got) ? `${it.kg ? `${it.kg} kg, ` : ''}${e.race ? mmss(it.got[0]) : it.got.join(', ')}` : target(it); };
+const doneText = (s, it) => lineOf(s, it) + (s.status !== 'done' && it.why === 'Easier week' ? ', easier week' : '');
 const pill = (icon, text) => `<span class="pill">${icon ? ic(icon) : ''}<span class="num">${esc(text)}</span></span>`;
 const startBtn = ([label, act, cls], icon = '') => `<div class="actions"><button class="btn ${cls}" data-do="${act}">${icon}${label}</button></div>`;
 const rest = (s) => `<h2 class="title">Rest day</h2><p class="lede">${s.day}. Nothing planned.</p>`;
 
 /* ---------- 1. soft cards ---------- */
-const card = (s) => (it, i) => `<li><button class="card" data-do="openItem:${s.id}:${i}"><span class="meta num">${esc(it.r ? `${ROUTINES[it.r].min} min` : doneText(s, it))}</span><span class="name">${esc(itemName(it))}</span><span class="where">${ic(it.r ? 'person' : 'library')}<span>${esc(it.r ? plural(ROUTINES[it.r].moves.length, 'guided move') : EX[it.ex].muscles)}</span></span>${s.status === 'done' && it.got ? `<span class="mark on">${ic('check')}</span><span class="sr">Done</span>` : ''}</button></li>`;
+const fact = ([a, b]) => `<div><dt>${a}</dt><dd class="num">${esc(b)}</dd></div>`;
+/** What a card shows when it opens: how to do it, then the facts that matter today. */
+function inside(s, it, i) {
+  const open = `openItem:${s.id}:${i}`; const guide = (t) => `<button class="btn" data-do="${open}">${t}</button>`;
+  if (it.r) return `<ul class="moves">${ROUTINES[it.r].moves.map((m) => `<li><span>${esc(EX[m].name)}<span class="sub">${esc(doseText(EX[m].dose, m))}</span></span>${fig(EX[m].fig, 'thumb')}</li>`).join('')}</ul><div class="actions">${guide('How to do them')}</div>`;
+  const e = EX[it.ex]; const unit = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' }[e.unit]; const fin = s.status === 'done';
+  if (fin) return `<dl class="facts">${Array.isArray(it.got) ? it.got.map((g, n) => [it.got.length > 1 ? `Set ${n + 1}` : 'Result', e.race ? mmss(g) : `${it.kg ? `${it.kg} kg × ` : ''}${g}${it.kg && e.unit === 'reps' ? '' : ` ${unit}`}${e.side ? ' each side' : ''}`]).map(fact).join('') : ''}${it.next ? fact([it.next.startsWith('Next') ? 'Next' : 'Note', it.next.replace('Next time ', '')]) : ''}</dl><div class="actions">${guide('Full guide')}</div>`;
+  const last = HISTORY[it.ex]?.at(-1); const needs = eqText(e, S.kit[S.loc]);
+  return `${fig(e.fig, 'mid', `Drawing of ${e.name}`)}<p>${esc(e.cue)}</p><dl class="facts">${[last && ['Last time', `${last[1]} kg × ${last[2]}`], (it.sets ?? e.sets) > 1 && !it.iv && ['Rest', `${restOf(it)} sec`], ['Needs', needs], ['Moving up', e.prog]].filter(Boolean).map(fact).join('')}</dl><div class="actions"><button class="btn" data-do="daySwap:${s.id}:${i}">Swap</button>${guide('Full guide')}</div>`;
+}
+const card = (s) => (it, i) => {
+  const key = `${s.id}:${i}`; const open = S.open.has(key); const done = s.status === 'done' && it.got;
+  return `<li class="card ${open ? 'open' : ''}"><button class="cardtop" data-do="card:${key}" aria-expanded="${open}"><span class="meta num">${esc(it.r ? `${ROUTINES[it.r].min} min` : doneText(s, it))}</span><span class="name">${esc(itemName(it))}</span><span class="where">${esc(it.r ? plural(ROUTINES[it.r].moves.length, 'guided move') : EX[it.ex].muscles)}</span>${done ? `<span class="mark on">${ic('check')}</span><span class="sr">Done</span>` : ''}${ic('down', 'turn')}</button><div class="fold" ${open ? '' : 'inert'}><div><div class="in">${inside(s, it, i)}</div></div></div></li>`;
+};
+on({
+  card(id, i, el) {
+    const key = `${id}:${i}`; const open = !S.open.has(key); S.open[open ? 'add' : 'delete'](key);
+    const li = el.closest('.card'); li.classList.toggle('open', open); el.setAttribute('aria-expanded', open); $('.fold', li).inert = !open;
+    if (open) setTimeout(() => { if (li.isConnected && S.open.has(key)) li.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 260);
+  },
+});
+export const cardList = (s) => parts(s.items).map((p) => `${p.length > 1 ? `<p class="count">${plural(p.length, 'exercise')}</p>` : ''}<ul class="cards">${p.map(([x, i]) => card(s)(x, i)).join('')}</ul>`).join('<div class="gap"></div>');
 const cards = {
   head: (r) => `<h1 class="lead">${esc(r.title)}</h1>${r.id === 'today' ? '<span class="when">Dec 2026</span>' : ''}`, actions: menuButton,
-  day: (s, h) => (isRest(s) ? rest(s) : `${sessionHead(s.name, `dayMenu:${s.id}`)}<p class="lede">${h.status(s)}</p>${startBtn(h.button(s))}${h.notes}${parts(s.items).map((p) => `${p.length > 1 ? `<p class="count">${plural(p.length, 'exercise')}</p>` : ''}<ul class="cards">${p.map(([x, i]) => card(s)(x, i)).join('')}</ul>`).join('<div class="gap"></div>')}`),
+  day: (s, h) => (isRest(s) ? rest(s) : `${sessionHead(s.name, `dayMenu:${s.id}`)}<p class="lede">${h.status(s)}</p>${startBtn(h.button(s))}${h.notes}${cardList(s)}`),
   today: (s, h) => `${h.strip}${cards.day(s, h)}${h.after}`,
 };
 
-/* ---------- 2. bold days ---------- */
-const check = (s) => (it, i) => { const fin = s.status === 'done'; const key = `${s.id}:${i}`; const d = fin ? !!it.got : !!S.ticks[key]; return `<li class="${d ? 'did' : ''}">${fin || s.status === 'today' ? `<${fin ? 'span' : 'button'} class="box" ${fin ? '' : `data-do="tick:${key}" aria-pressed="${d}" aria-label="Done: ${esc(itemName(it))}"`}><i>${d ? ic('check') : ''}</i></${fin ? 'span' : 'button'}>` : ''}<button class="check" data-do="openItem:${key}"><span class="g">${esc(itemName(it))}</span><span class="v num">${esc(it.r ? `${ROUTINES[it.r].min} min` : doneText(s, it))}</span>${d && fin ? '<span class="sr">Done</span>' : ''}</button></li>`; };
-const checklist = (s) => `<ul class="checks">${s.items.map(check(s)).join('')}</ul>`;
-const state = (s) => ({ done: 'Done', missed: 'Missed', skipped: 'Skipped', rest: 'Rest', optional: 'Optional' }[s.status] || (s.moved ? 'Moved' : s.name));
-const bold = {
-  head: (r) => (r.id === 'today' ? '<h1 class="lead small">Week 6 of 12</h1>' : `<h1 class="lead">${esc(r.title)}</h1>`),
-  day: (s, h) => (isRest(s) ? rest(s) : `${sessionHead(s.name, `dayMenu:${s.id}`)}<p class="lede">${h.status(s)}</p>${startBtn(h.button(s))}${checklist(s)}`),
-  today(sel, h) {
-    return `<div class="days">${S.week.map((s) => {
-      const open = s.id === sel.id; const now = s.id === S.today;
-      return `<section class="day ${open ? 'open' : ''} ${s.status}"><div class="dayhead"><h2><button data-do="pickDay:${s.id}" aria-expanded="${open}"><span class="dn">${s.day}</span>${open ? '' : `<span class="ds">${esc(state(s))}</span>`}</button></h2>${open && !isRest(s) ? `<button class="ib" data-do="dayMenu:${s.id}" aria-label="More for ${esc(s.name)}">${ic('more')}</button>` : ''}</div>
-      ${open ? `<p class="lede">${s.date} ${s.month || 'December'}${isRest(s) ? '. Nothing planned.' : `, ${esc(s.name)}, ${s.status === 'done' ? `${s.took} min` : `about ${minutes(s.items)} min`}${s.full ? ', shortened' : ''}`}</p>${isRest(s) ? '' : startBtn(h.button(s)) + checklist(s)}${now ? `${h.other}${h.after}<button class="adder" data-do="addMenu">Add something extra</button>` : ''}` : ''}</section>`;
-    }).join('')}</div>`;
-  },
-};
-
-/* ---------- 3. landscapes ---------- */
+/* ---------- 2. landscapes ---------- */
 const WORD = { Strength: 'Strength', 'VO2 max': 'Intervals', Endurance: 'Endurance', Mobility: 'Mobility', Rest: 'Rest' };
-const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-const pic = (s) => { const d = s.id.slice(-3); return DAYS.includes(d) ? d : 'wed'; };
-export const scene = ({ img, word, tag, act, more = '', cls = '', label }) => `<div class="scene ${cls}" style="background-image:url(scenes/${img}.jpg);--k:${Math.max(5, word.length)}"><span class="word" aria-hidden="true">${esc(word)}</span>${act ? `<button class="cover" data-do="${act}" aria-label="${esc(label)}"></button>` : ''}<span class="tag num">${esc(tag)}</span>${more ? `<button class="glass" data-do="${more}" aria-label="More for ${esc(word)}">${ic('more')}</button>` : ''}</div>`;
+/** The scene shows the kind of session. Strength has three, so the week does not look the same each time. */
+const SCENE = { 'VO2 max': 'tue', Endurance: 'thu', Mobility: 'sat', Rest: 'sun' };
+const pic = (s) => SCENE[s.kind] || (['mon', 'wed', 'fri'].includes(s.id.slice(-3)) ? s.id.slice(-3) : 'wed');
+export const scene = ({ img, word, tag, name = '', act, more = '', cls = '', label }) => `<div class="scene ${cls}" style="background-image:url(scenes/${img}.jpg);--k:${Math.max(5, word.length)}"><span class="word" aria-hidden="true">${esc(word)}</span>${act ? `<button class="cover" data-do="${act}" aria-label="${esc(label)}"></button>` : ''}<span class="tag num">${name ? `<b>${esc(name)}</b>` : ''}${esc(tag)}</span>${more ? `<button class="glass" data-do="${more}" aria-label="More for ${esc(word)}">${ic('more')}</button>` : ''}</div>`;
 const dayScene = (s, cls) => scene({ img: pic(s), word: WORD[s.kind] || 'Session', cls, tag: `${s.id === S.today ? 'Today' : s.day}${isRest(s) ? '' : s.status === 'done' ? ', done' : s.status === 'missed' ? ', missed' : `, ${minutes(s.items)} min`}`, act: isRest(s) ? '' : `openDay:${s.id}`, more: isRest(s) ? '' : `dayMenu:${s.id}`, label: `${s.name}, ${s.day}. See the session` });
 const landscapes = {
   head: (r) => (r.id === 'today' ? '<h1 class="lead"><button data-do="week:6">Week 6 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.500 6 6 6-6"/></svg></button></h1>' : `<h1 class="lead">${esc(r.title)}</h1>`),
@@ -59,47 +65,57 @@ const landscapes = {
   },
 };
 
-/* ---------- 4. studio blue ---------- */
+/* ---------- 3. studio blue ---------- */
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
-const swipe = (label, act) => `<button class="swipe" data-do="${act}"><span class="knob">${ic('chev')}</span><span class="say">Swipe to ${label.toLowerCase()}</span></button>`;
 const tile = (s) => (it, i) => `<li><button class="shot" data-do="openItem:${s.id}:${i}">${studio(poseOf(it))}<span class="pill num">${esc(it.r ? `${ROUTINES[it.r].min} min` : doneText(s, it))}</span><span class="name">${esc(itemName(it))}</span></button></li>`;
 const blue = {
   head: (r) => (r.id === 'today' ? `<div><h1 class="lead small">${hello()}</h1><p class="foot">Wednesday 30 December</p></div>` : `<h1 class="lead">${esc(r.title)}</h1>`),
   day(s, h) {
     if (isRest(s)) return rest(s); const b = h.button(s); const first = s.items.find((x) => x.ex) || s.items[0];
-    return `<div class="hero4">${studio(poseOf(first), true)}<div class="over"><p class="sub">${brief(h, s)}</p>${sessionHead(s.name, `dayMenu:${s.id}`)}<div class="pills">${pill('clock', `${mins(s)} min`)}${pill('library', howMany(s))}</div>${b[2] ? swipe(b[0], b[1]) : startBtn(b)}</div></div>${h.notes}
+    return `<div class="hero4">${studio(poseOf(first), true)}<div class="over"><p class="sub">${brief(h, s)}</p>${sessionHead(s.name, `dayMenu:${s.id}`)}<div class="pills">${pill('clock', `${mins(s)} min`)}${pill('library', howMany(s))}</div>${startBtn(b)}</div></div>${h.notes}
     <div class="duo"><h3 class="sec">In this session</h3><span class="sub">${s.items.length} parts</span></div><ul class="shots">${s.items.map(tile(s)).join('')}</ul>`;
   },
   today: (s, h) => `<div class="duo first"><h3 class="sec">Training plan</h3><span class="sub">Week 6 of 12</span></div>${h.strip}${blue.day(s, h)}${h.after}`,
 };
 
-/* ---------- 5. charcoal ---------- */
+/* ---------- 4. charcoal ---------- */
 const k = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 const play = '<svg class="i play" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M10 8.500v7l5.500-3.500z"/></svg>';
 function trend(v) {
   const W = 160; const H = 58; const lo = Math.min(...v) * 0.75; const hi = Math.max(...v); const p = v.map((n, i) => [(i / (v.length - 1)) * W, 4 + (1 - (n - lo) / (hi - lo)) * (H - 14)]);
   return `<svg class="trend" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M${p.map((q) => q.map((n) => n.toFixed(1)).join()).join('L')}V${H}H0z"/><path class="line" vector-effect="non-scaling-stroke" d="M${p.map((q) => q.map((n) => n.toFixed(1)).join()).join('L')}"/></svg>`;
 }
+/** The numbers for the block. In Charcoal it is on Today, in Combined it opens Progress. */
+export function overview() {
+  const t = stats(); const top = Math.max(...t.days.map((d) => d[1]), 1); const n = (x) => t.grid.filter((y) => y === x).length; const up = Math.round((t.vol.at(-1) / t.vol[0] - 1) * 100);
+  return `<h3 class="sec block5">This block so far</h3><div class="three">${[['clock', t.hours, 'hours'], ['progress', k(t.reps), 'reps'], ['library', t.heavy, 'kg, heaviest']].map(([i, v, l]) => `<div class="tile stat">${ic(i)}<b class="num">${v}</b><span class="sub">${l}</span></div>`).join('')}</div>
+    <button class="tile" data-do="weeks"><span class="duo"><span class="sub">Last 30 days</span><span class="sub num">${n('done')} done, ${n('missed')} missed ${ic('chev')}</span></span><span class="grid30" aria-hidden="true">${t.grid.map((x) => `<i class="${x}"></i>`).join('')}</span></button>
+    <div class="two"><button class="tile" data-do="volume"><span class="b">Weight lifted</span><span class="sub">${up > 0 ? `Up ${up}% this block` : `Week ${NOW - 1}`}</span><span class="fig5 num">${k(t.vol.at(-1))} <small>kg</small></span><span class="ends"><span>Week 1</span><span>Week ${NOW - 1}</span></span>${trend(t.vol)}</button>
+    <button class="tile" data-do="week:${NOW - 1}"><span class="b">Last week</span><span class="sub">Reps each day</span><span class="fig5 num">${t.days.reduce((a, d) => a + d[1], 0)} <small>reps</small></span><span class="bars">${t.days.map(([d, v]) => `<span><span class="num">${v || ''}</span><i style="height:${v ? Math.max(6, Math.round((v / top) * 44)) : 2}px" class="${v ? '' : 'zero'}"></i><span>${d[0]}</span></span>`).join('')}</span></button></div>`;
+}
+on({ volume: () => { const t = stats(); sheet({ title: 'Weight lifted', body: () => `<ul class="list">${t.vol.map((v, i) => `<li><div class="row"><span class="g">Week ${i + 1}${i === 3 ? '<span class="sub">Easier week</span>' : ''}</span><span class="v num">${v.toLocaleString('en-AU')} kg</span></div></li>`).join('')}</ul><p class="gf">Every rep times its weight, added up.</p>` }); } });
 const tileHead = (s, h) => `<div class="tile lead5"><p class="sub">${brief(h, s)}</p>${sessionHead(s.name, `dayMenu:${s.id}`)}${S.week.includes(s) ? `<p class="sub dim2">Balanced block, week ${NOW} of 12</p>` : ''}<div class="pills">${pill('clock', `${mins(s)} min`)}${s.id === S.today && h.home ? `<button class="pill" data-do="openDay:${s.id}">${ic('library')}<span class="num">${howMany(s)}</span>${ic('chev')}</button>` : pill('library', howMany(s))}</div>${startBtn(h.button(s), h.button(s)[2] ? play : '')}</div>`;
 const charcoal = {
   head: (r) => (r.id === 'today' ? '<h1 class="lead small">Wed 30 Dec</h1>' : `<h1 class="lead">${esc(r.title)}</h1>`),
   day: (s, h) => (isRest(s) ? rest(s) : `${tileHead(s, h)}${sections(s.items, h.row)}`),
   today(_, h) {
-    const at = S.week.findIndex((x) => x.id === S.today); const s = S.week[at]; const next = S.week[at + 1]; const t = stats(); const top = Math.max(...t.days.map((d) => d[1]), 1);
+    const at = S.week.findIndex((x) => x.id === S.today); const s = S.week[at]; const next = S.week[at + 1];
     return `${tileHead(s, { ...h, home: true })}${h.notes.replaceAll('pickDay:', 'openDay:')}${h.after}
-    <h3 class="sec" style="margin-bottom:12px">This block so far</h3><div class="three">${[['clock', t.hours, 'hours'], ['progress', k(t.reps), 'reps'], ['library', t.heavy, 'kg, heaviest']].map(([i, n, l]) => `<div class="tile stat">${ic(i)}<b class="num">${n}</b><span class="sub">${l}</span></div>`).join('')}</div>
-    <button class="tile" data-do="weeks"><span class="duo"><span class="sub">Last 30 days</span><span class="sub num">${t.grid.filter((x) => x === 'done').length} done, ${t.grid.filter((x) => x === 'missed').length} missed ${ic('chev')}</span></span><span class="grid30" aria-hidden="true">${t.grid.map((x) => `<i class="${x}"></i>`).join('')}</span></button>
-    <div class="two"><button class="tile" data-do="tab:progress"><span class="b">Weight lifted</span><span class="sub">Week ${NOW - 1}</span><span class="fig5 num">${k(t.vol.at(-1))} <small>kg</small></span><span class="sr">Weeks 1 to ${NOW - 1}: ${t.vol.map((n) => `${n} kg`).join(', ')}</span>${trend(t.vol)}</button>
-    <button class="tile" data-do="week:${NOW - 1}"><span class="b">Last week</span><span class="sub">Reps each day</span><span class="fig5 num">${t.days.reduce((a, d) => a + d[1], 0)} <small>reps</small></span><span class="bars">${t.days.map(([d, n]) => `<span><span class="num">${n || ''}</span><i style="height:${n ? Math.max(6, Math.round((n / top) * 44)) : 2}px" class="${n ? '' : 'zero'}"></i><span>${d[0]}</span></span>`).join('')}</span></button></div>
+    ${overview()}
     <ul class="list">${next ? link({ label: 'Tomorrow', sub: next.name, act: `openDay:${next.id}` }) : ''}${link({ label: 'This week', sub: 'All seven days', act: `week:${NOW}` })}${link({ label: 'Dead hang', sub: 'Best 40 sec. Retest in week 8', act: 'tests' })}</ul>`;
   },
 };
-export const LOOK = { cards, bold, landscapes, studio: blue, charcoal };
 
-/* Swipe to start. A tap works too, so nobody has to swipe. */
-let sw = null; let dragged = false;
-document.addEventListener('pointerdown', (e) => { const el = e.target.closest?.('.swipe'); dragged = false; if (!el) return; const knob = el.querySelector('.knob'); sw = { el, knob, x: e.clientX, max: el.clientWidth - knob.offsetWidth - 10, d: 0 }; });
-document.addEventListener('pointermove', (e) => { if (!sw) return; sw.d = Math.max(0, Math.min(sw.max, e.clientX - sw.x)); if (sw.d > 8) dragged = true; sw.knob.style.transition = 'none'; sw.knob.style.transform = `translateX(${sw.d}px)`; });
-const drop = (e) => { if (!sw) return; const { el, knob, d, max } = sw; sw = null; knob.style.transition = ''; knob.style.transform = ''; if (e.type === 'pointerup' && d > max * 0.6) { dragged = false; el.click(); dragged = true; } };
-document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
-document.addEventListener('click', (e) => { if (dragged && e.isTrusted && e.target.closest?.('.swipe')) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, true);
+/* ---------- 5. combined: capsule week, a scene for the kind of session, cards that open, stats in Progress ---------- */
+const own = (s) => { const w = WORD[s.kind] || 'Session'; return s.name.startsWith(w) && s.name.length < 12 ? s.name : w; };
+const nameTag = (s) => (own(s) === s.name || isRest(s) ? '' : s.name);
+const short = (t) => t.replace(', about', ',');
+const mix = {
+  head: (r) => `<h1 class="lead">${esc(r.title)}</h1>${r.id === 'today' ? `<span class="when">Week ${NOW} of 12</span>` : ''}`, actions: menuButton,
+  day: (s, h) => (isRest(s) ? `<h2 class="sr">Rest day</h2>${scene({ img: 'sun', word: 'Rest', tag: `${s.day}, nothing planned`, cls: 'short' })}`
+    : `<h2 class="sr">${esc(s.name)}</h2>${scene({ img: pic(s), word: own(s), name: nameTag(s), tag: short(h.status(s)), more: `dayMenu:${s.id}`, cls: 'short' })}${startBtn(h.button(s))}${h.notes}${cardList(s)}`),
+  today: (s, h) => `${h.strip}${mix.day(s, h)}${h.after}`,
+};
+/** This week as scenes, for Plan. Opens at today. */
+export const reel = (status) => `<div class="reel" data-reel>${S.week.map((s) => `<div ${s.id === S.today ? 'data-now' : ''}>${scene({ img: pic(s), word: own(s), name: nameTag(s), tag: isRest(s) ? s.day : short(status(s)), act: isRest(s) ? '' : `openDay:${s.id}`, label: `${s.name}, ${status(s)}` })}</div>`).join('')}</div>`;
+export const LOOK = { mix, cards, landscapes, studio: blue, charcoal };

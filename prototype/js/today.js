@@ -32,11 +32,12 @@ function button(s) {
     : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
 }
 /** What a design concept needs to lay out a day. */
-const helpers = (s, notes, after = '', other = '') => ({ other, status: dayStatus, button, notes, after, strip: strip(), row: (it, i) => dayRow(s, it, i) });
+const helpers = (s, notes, after = '') => ({ status: dayStatus, button, notes, after, strip: strip(), row: (it, i) => dayRow(s, it, i) });
 const U = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' };
+/** One line for an exercise: the result when it is done, otherwise the target. */
+export const lineOf = (s, it) => { const e = EX[it.ex]; return isDone(s) && Array.isArray(it.got) ? [it.kg ? `${it.kg} kg` : '', it.note, `${e.race ? mmss(it.got[0]) : `${it.got.join(', ')} ${U[e.unit]}`}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it); };
 function dayRow(s, it, i) {
-  const done = isDone(s); const e = EX[it.ex];
-  const text = done && Array.isArray(it.got) ? [it.kg ? `${it.kg} kg` : '', it.note, `${e.race ? mmss(it.got[0]) : `${it.got.join(', ')} ${U[e.unit]}`}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it);
+  const done = isDone(s); const text = lineOf(s, it);
   const extra = done ? it.next : it.why === 'Easier week' ? it.why : '';
   return `<li><button class="row" data-do="openItem:${s.id}:${i}"><span class="g"><span>${esc(itemName(it))}</span><span class="sub num">${esc(text)}</span>${extra ? `<span class="sub">${esc(extra)}</span>` : ''}</span>${done && it.got ? `${ic('check', 'tick')}<span class="sr">Done</span>` : ic('chev', 'chev')}</button></li>`;
 }
@@ -54,7 +55,7 @@ root('today', {
     if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
     const s = slot(S.sel); const here = S.week.filter((x) => x.moved === s.id); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
     const note = s.id === S.today ? notes(missed) : ''; const also = `${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: x.name, sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${s.id === S.today ? extras() : ''}`;
-    const look = LOOK[S.design]; if (look) return look.today(s, helpers(s, note, also, notes([])));
+    const look = LOOK[S.design]; if (look) return look.today(s, helpers(s, note, also));
     return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, note)}${also}`;
   },
 });
@@ -65,7 +66,7 @@ const notes = (missed) => { const l = missed.map((x) => link({ lead: '<i class="
 
 export const dayScreen = (id) => ({ title: slot(id).name, body: () => dayView(slot(id)) });
 on({
-  pickDay: (id) => { S.sel = id; showTab('today'); $('#tab-today .body').scrollTop = 0; refresh(); const o = $('#tab-today .day.open'); if (o && id !== S.today && o.previousElementSibling) $('#tab-today .body').scrollTop = o.offsetTop - $('#tab-today .nav').offsetHeight; },
+  pickDay: (id) => { S.sel = id; showTab('today'); $('#tab-today .body').scrollTop = 0; refresh(); },
   openDay: (id) => push(dayScreen(id)),
   addMenu: () => menu('Something extra', [['Make me a session', 'make', '', 'Ready in one tap'], ['Build your own', 'buildStart', '', 'Blank, from a template or a past session'], ...S.saved.map((w, i) => [w.name, `openSaved:${i}`, '', `Your workout, about ${w.min} min`])]),
   start: (id) => startWorkout({ id, name: slot(id).name, items: slot(id).items }),

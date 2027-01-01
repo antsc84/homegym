@@ -11,7 +11,7 @@
   --line: light-dark(#d5d5da, #38383a);
   --fill: light-dark(#e9e9ed, #2c2c2e);
   --fill-sheet: light-dark(#e2e2e7, #3a3a3c);
-  --accent: light-dark(#0068d6, #0a78f0);        /* fills, with white text */
+  --accent: light-dark(#0068d6, #0a70e0);        /* fills, with white text */
   --accent-text: light-dark(#0062cc, #4da3ff);
   --red: light-dark(#c9251c, #ff6961);
   --shade: light-dark(rgb(0 0 0 / .32), rgb(0 0 0 / .6));

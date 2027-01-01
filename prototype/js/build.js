@@ -6,6 +6,7 @@ import { pickExercises, onType } from './library.js';
 import { startAt } from './paths.js';
 import { choose, remember, cardio, DAYS, shortUpper } from './pick.js';
 import { startWorkout } from './workout.js';
+import { cardList } from './looks.js';
 
 const T = {
   warmup: ['Warm-up', 'Six moves, 7 minutes'], sets: ['Sets', 'One exercise at a time, with rest'], superset: ['Superset', 'Two exercises back to back'], circuit: ['Circuit', 'Three or more, round after round'],
@@ -78,7 +79,7 @@ const M = { min: 30, focus: 'auto', kit: null };
 const FOCUS = { auto: ['Whatever is behind', ''], strength: ['Strength, whole body', 'Squat, push, pull and hinge'], upper: ['Strength, upper body', 'Push and pull, then arms and shoulders'], lower: ['Strength, lower body', 'Squat, hinge and core'], vo2: ['VO2 max', 'Hard intervals'], end: ['Endurance', 'Easy, steady cardio'], mob: ['Mobility', 'Guided flow'] };
 const behind = () => (slot('tue').status === 'done' ? 'end' : 'vo2');
 const any = (l) => l[Math.floor(Math.random() * l.length)];
-function generate() {
+function generate() { for (const k of S.open) if (k.startsWith('made:')) S.open.delete(k);
   const f = M.focus === 'auto' ? behind() : M.focus; const items = []; let left = M.min; const push2 = (x) => { items.push(x); left -= minutes([x]); };
   const done = (name, why) => { remember(items.map((x) => x.ex).filter(Boolean)); return { items, name, why }; };
   if (f !== 'mob' && left >= 20) push2({ r: 'warmup' });
@@ -103,7 +104,7 @@ const makeSheet = { title: 'Change session', tall: true,
     <p class="gh">Focus</p><ul class="list" role="radiogroup">${Object.entries(FOCUS).map(([k, [a, b]]) => radio({ label: a, sub: k === 'auto' ? `${FOCUS[behind()][0]} this week` : b, on: M.focus === k, act: `mFocus:${k}` })).join('')}</ul>`,
   bar: () => '<button class="btn main" data-do="mGo">Update session</button>' };
 const madeScreen = { title: 'Your session', body: () => { const g = M.out; return `${sessionHead(g.name, 'mMore')}<p class="lede">About ${minutes(g.items)} min</p><ul class="list" style="margin-top:10px"><li><button class="row" data-do="mChange"><span class="g sub">${M.min} min, ${S.loc}, ${FOCUS[M.focus][0].toLowerCase()}${M.kit.length < S.kit[S.loc].length ? ', less equipment' : ''}</span><span style="color:var(--accent-text)">Change</span></button></li></ul><div class="actions"><button class="btn main" data-do="mStart">Start</button></div><p style="margin-bottom:10px">${g.why}</p>
-    ${sections(g.items, (x, i) => `<li><button class="row" data-do="${x.r ? `mRoutine:${x.r}` : x.iv ? `openEx:${x.ex}` : `openItem:made:${i}`}"><span class="g"><span>${esc(itemName(x))}</span><span class="sub num">${esc(target(x))}</span></span>${ic('chev', 'chev')}</button></li>`)}<button class="btn text" data-do="mAgain" style="margin-top:12px">Try another</button>`; } };
+    ${['mix', 'cards'].includes(S.design) ? cardList({ ...g, id: 'made' }) : sections(g.items, (x, i) => `<li><button class="row" data-do="${x.r ? `mRoutine:${x.r}` : x.iv ? `openEx:${x.ex}` : `openItem:made:${i}`}"><span class="g"><span>${esc(itemName(x))}</span><span class="sub num">${esc(target(x))}</span></span>${ic('chev', 'chev')}</button></li>`)}<button class="btn text" data-do="mAgain" style="margin-top:12px">Try another</button>`; } };
 on({
   make: () => { closeSheet(true); if (M.loc !== S.loc) { M.kit = [...S.kit[S.loc]]; M.loc = S.loc; } M.out = S.made = { id: 'made', status: 'upcoming', ...generate() }; push(madeScreen); }, mChange: () => sheet(makeSheet), mMin: (v) => { M.min = +v; refresh(); }, mFocus: (v) => { M.focus = v; refresh(); },
   mLoc: (l) => { S.loc = M.loc = l; M.kit = [...S.kit[l]]; refresh(); },

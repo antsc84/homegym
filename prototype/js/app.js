@@ -14,9 +14,9 @@ on({ tour });
 boot();
 
 /* ---------- the strip above the app, for comparing designs. Not part of the app. ---------- */
-const KEY = 'homegym-prototype-design'; const at = () => LOOKS.findIndex(([id]) => id === S.design);
+const KEY = 'homegym-prototype-design-2'; const at = () => LOOKS.findIndex(([id]) => id === S.design);
 function wear(id) {
-  if (!LOOKS.some((x) => x[0] === id)) id = 'current';
+  if (!LOOKS.some((x) => x[0] === id)) id = 'mix';
   S.design = id; setSkin(id, LOOK[id]); try { localStorage.setItem(KEY, id); } catch { /* it just forgets */ }
   $('#review').innerHTML = `<button data-do="design:-1" aria-label="Previous design">${ic('back')}</button><button class="which" data-do="designs"><span>Design ${at() + 1} of ${LOOKS.length}: <b>${esc(LOOKS[at()][1])}</b></span>${ic('down')}</button><button data-do="design:1" aria-label="Next design">${ic('chev')}</button>`;
   refresh();
@@ -26,7 +26,7 @@ on({
   designs: () => { closeSheet(true); sheet({ title: 'Design', body: () => `<ul class="list" role="radiogroup">${LOOKS.map(([id, a, b]) => radio({ label: a, sub: b, on: S.design === id, act: `wear:${id}` })).join('')}</ul><p class="gh">Appearance</p>${seg('Appearance', [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']], S.look, 'look')}<p class="gf">This strip is only for comparing. It is not part of the app.</p>` }); },
   wear: (id) => { wear(id); },
 });
-let saved = null; try { saved = localStorage.getItem(KEY); } catch { /* start with the current one */ }
+let saved = null; try { saved = localStorage.getItem(KEY); } catch { /* start with the first one */ }
 const named = location.hash.slice(1); wear(LOOKS.some((x) => x[0] === named) ? named : saved);
 tour(location.hash.slice(1));
 loadArt().then(refresh); // the screens work without the drawings, so do not wait for them

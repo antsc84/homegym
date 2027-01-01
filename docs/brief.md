@@ -87,7 +87,7 @@ Most sources are store listings, vendor help pages and review blogs, so treat op
 - General fitness guidance, not medical advice. Pain has its own button: stop, swap, note it.
 
 ## 6. Design: Apple, not AI
-**Under review.** Five other design directions are in the prototype for comparison (see `prototype/README.md`). Some break the rules below on purpose: cards, gradients, pictures and a custom font. The rules stand until one is chosen.
+**Under review.** The prototype now opens on a Combined design made from the parts picked from the concepts: capsule calendar line, landscapes for the kind of session, cards that open in place, three tabs and a round + button, and totals in Progress (see `prototype/README.md`). It breaks some rules below on purpose: cards, pictures and a gradient on the + button. No swipe to start. The rules stand until the design is settled.
 
 - System font, Dynamic Type sizes, system colours. One accent, used only for the main action and progress.
 - Type and space make the hierarchy, not boxes. Grouped lists rather than a card around everything.

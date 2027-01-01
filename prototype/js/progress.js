@@ -5,6 +5,7 @@ import { on, root, push, refresh, sheet, closeSheet, toast, esc, ic, link, menuB
 import { pathOf, ladder, place, nextOf, nextText, shift, startAt, stepText, tips, forecast, foretest, owned, bellAfter } from './paths.js';
 import { openSwap, swapItem } from './today.js';
 import { startWorkout } from './workout.js';
+import { overview } from './looks.js';
 
 const levelText = (id, l) => stepText({ ex: id, ...l });
 const open = () => [...S.week, ...Object.values(S.weeks).flat()].filter((s) => s.status !== 'done');
@@ -107,7 +108,7 @@ on({ tipsAll: () => push(tipsScreen), tests: () => push(testsScreen), balance: (
 
 root('progress', {
   title: 'Progress', large: true, actions: menuButton,
-  body: () => { const t = tips(); return `<p class="lede">Now, and in 6 months at this pace</p>
+  body: () => { const t = tips(); return `${S.design === 'mix' ? `${overview()}<h3 class="sec">Your lifts</h3>` : ''}<p class="lede">Now, and in 6 months at this pace</p>
   <ul class="list" style="margin-top:12px">${Object.entries(HISTORY).map(([id, h]) => { const f = S.teen ? null : forecast(id); const b = h[h.length - 1]; return link({ label: EX[id].name, sub: `${b[1]} kg × ${b[2]} now${f ? `, about ${f.rows[1].kg} kg in 6 months` : ''}`, act: `lift:${id}` }); }).join('')}</ul>
   ${t.length ? `<h3 class="sec">Next step</h3><ul class="list">${tipRow(t[0])}${t.length > 1 ? link({ label: `${t.length - 1} more`, act: 'tipsAll' }) : ''}</ul>` : ''}
   <h3 class="sec">Look closer</h3><ul class="list">${link({ label: 'Retests', sub: 'Next in week 8', act: 'tests' })}${link({ label: 'This week\'s balance', sub: `${S.balance.reduce((n, x) => n + (x[1] >= x[2] ? 1 : 0), 0)} of ${S.balance.length} complete`, act: 'balance' })}${link({ label: 'Past weeks', sub: 'Every session you have done', act: 'weeks' })}</ul>`; },
