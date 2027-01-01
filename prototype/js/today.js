@@ -4,6 +4,7 @@ import { S, slot, options } from './state.js';
 import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, menuButton, sessionHead, sections, radio, seg, itemName, target, minutes, plural, mmss } from './ui.js';
 import { startAt } from './paths.js';
 import { startWorkout } from './workout.js';
+import { LOOK } from './looks.js';
 
 const isDone = (s) => s.status === 'done';
 const when = (s) => (s.moved ? S.week.find((x) => x.id === s.moved) : s);
@@ -17,14 +18,21 @@ export const dayStatus = (s) => {
 const canTrim = (s) => !isDone(s) && S.active !== s.id && !s.far && minutes(s.full || s.items) > 20;
 /** One layout for every day: name and menu on one line, status, a full-width button, then the list. */
 export function dayView(s, notes = '') {
-  if (s.status === 'rest') return `<h2 class="title">Rest day</h2><p class="lede">${s.day}. Nothing planned.</p>`;
-  const active = S.active === s.id;
-  const btn = isDone(s) ? ['Edit results', `editDone:${s.id}`, ''] : active ? ['Continue', `start:${s.id}`, 'main']
-    : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
+  if (s.status === 'rest' && !LOOK[S.design]) return `<h2 class="title">Rest day</h2><p class="lede">${s.day}. Nothing planned.</p>`;
+  const look = LOOK[S.design]; if (look) return look.day(s, helpers(s, notes));
+  const btn = button(s);
   return `${sessionHead(s.name, `dayMenu:${s.id}`)}<p class="lede">${dayStatus(s)}</p>
   <div class="actions"><button class="btn ${btn[2]}" data-do="${btn[1]}">${btn[0]}</button></div>
   ${notes}${sections(s.items, (it, i) => dayRow(s, it, i))}`;
 }
+/** The main button for a day: words, action and weight. */
+function button(s) {
+  const active = S.active === s.id;
+  return isDone(s) ? ['Edit results', `editDone:${s.id}`, ''] : active ? ['Continue', `start:${s.id}`, 'main']
+    : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
+}
+/** What a design concept needs to lay out a day. */
+const helpers = (s, notes, after = '', other = '') => ({ other, status: dayStatus, button, notes, after, strip: strip(), row: (it, i) => dayRow(s, it, i) });
 const U = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' };
 function dayRow(s, it, i) {
   const done = isDone(s); const e = EX[it.ex];
@@ -45,9 +53,9 @@ root('today', {
   body() {
     if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
     const s = slot(S.sel); const here = S.week.filter((x) => x.moved === s.id); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
-    return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, s.id === S.today ? notes(missed) : '')}
-    ${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: x.name, sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}
-    ${s.id === S.today ? extras() : ''}`;
+    const note = s.id === S.today ? notes(missed) : ''; const also = `${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: x.name, sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${s.id === S.today ? extras() : ''}`;
+    const look = LOOK[S.design]; if (look) return look.today(s, helpers(s, note, also, notes([])));
+    return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, note)}${also}`;
   },
 });
 const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
@@ -57,7 +65,7 @@ const notes = (missed) => { const l = missed.map((x) => link({ lead: '<i class="
 
 export const dayScreen = (id) => ({ title: slot(id).name, body: () => dayView(slot(id)) });
 on({
-  pickDay: (id) => { S.sel = id; showTab('today'); $('#tab-today .body').scrollTop = 0; refresh(); },
+  pickDay: (id) => { S.sel = id; showTab('today'); $('#tab-today .body').scrollTop = 0; refresh(); const o = $('#tab-today .day.open'); if (o && id !== S.today && o.previousElementSibling) $('#tab-today .body').scrollTop = o.offsetTop - $('#tab-today .nav').offsetHeight; },
   openDay: (id) => push(dayScreen(id)),
   addMenu: () => menu('Something extra', [['Make me a session', 'make', '', 'Ready in one tap'], ['Build your own', 'buildStart', '', 'Blank, from a template or a past session'], ...S.saved.map((w, i) => [w.name, `openSaved:${i}`, '', `Your workout, about ${w.min} min`])]),
   start: (id) => startWorkout({ id, name: slot(id).name, items: slot(id).items }),

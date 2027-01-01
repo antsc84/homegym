@@ -120,14 +120,14 @@ button.row:active { opacity: .55; }
 .group .body > .plain, .list.plain { background: none !important; padding: 0 !important; border-radius: 0; }
 
 .mark { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid light-dark(#b4b4bb, #707076); }
-.mark svg { width: 16px; height: 16px; stroke-width: 3; color: #fff; opacity: 0; }
+.mark svg { width: 16px; height: 16px; stroke-width: 3; color: var(--on, #fff); opacity: 0; }
 .on > .mark, .mark.on { background: var(--accent); border-color: var(--accent); }
 .on > .mark svg, .mark.on svg { opacity: 1; }
 .tick { color: var(--accent-text); width: 22px !important; height: 22px !important; stroke-width: 2.4 !important; }
 
 /* ---------- controls ---------- */
 .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 10px 18px; border-radius: 26px; background: var(--fill); font-weight: 600; text-align: center; line-height: 1.2; }
-.btn.main { background: var(--accent); color: #fff; }
+.btn.main { background: var(--accent); color: var(--on, #fff); }
 .btn.text { background: none; color: var(--accent-text); font-weight: 400; min-height: 44px; }
 .btn.danger { color: var(--red); }
 .btn:active, .ib:active, .step button:active, .chip:active { opacity: .6; }

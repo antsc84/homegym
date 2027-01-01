@@ -1,4 +1,5 @@
-import { boot, showTab, loadArt, run, closeSheet, closeFull, popToRoot, refresh, on } from './ui.js';
+import { boot, showTab, loadArt, run, closeSheet, closeFull, popToRoot, refresh, on, setSkin, sheet, radio, seg, ic, esc, $ } from './ui.js';
+import { LOOKS, LOOK } from './looks.js';
 import { S } from './state.js';
 import './paths.js'; import './today.js'; import './progress.js'; import './plan.js'; import './workout.js'; import './library.js'; import './build.js'; import './gear.js'; import './block.js'; import './setup.js';
 
@@ -11,6 +12,22 @@ const TOUR = {
 function tour(name) { if (!TOUR[name]) return; closeSheet(true); closeFull(); popToRoot(); if (!['block', 'lift', 'plan', 'progress'].includes(name)) showTab('today'); TOUR[name](); }
 on({ tour });
 boot();
+
+/* ---------- the strip above the app, for comparing designs. Not part of the app. ---------- */
+const KEY = 'homegym-prototype-design'; const at = () => LOOKS.findIndex(([id]) => id === S.design);
+function wear(id) {
+  if (!LOOKS.some((x) => x[0] === id)) id = 'current';
+  S.design = id; setSkin(id, LOOK[id]); try { localStorage.setItem(KEY, id); } catch { /* it just forgets */ }
+  $('#review').innerHTML = `<button data-do="design:-1" aria-label="Previous design">${ic('back')}</button><button class="which" data-do="designs"><span>Design ${at() + 1} of ${LOOKS.length}: <b>${esc(LOOKS[at()][1])}</b></span>${ic('down')}</button><button data-do="design:1" aria-label="Next design">${ic('chev')}</button>`;
+  refresh();
+}
+on({
+  design: (d) => { closeSheet(true); wear(LOOKS[(at() + +d + LOOKS.length) % LOOKS.length][0]); const b = $('.tab.on .screen:last-child .body'); if (b) b.scrollTop = 0; },
+  designs: () => { closeSheet(true); sheet({ title: 'Design', body: () => `<ul class="list" role="radiogroup">${LOOKS.map(([id, a, b]) => radio({ label: a, sub: b, on: S.design === id, act: `wear:${id}` })).join('')}</ul><p class="gh">Appearance</p>${seg('Appearance', [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']], S.look, 'look')}<p class="gf">This strip is only for comparing. It is not part of the app.</p>` }); },
+  wear: (id) => { wear(id); },
+});
+let saved = null; try { saved = localStorage.getItem(KEY); } catch { /* start with the current one */ }
+const named = location.hash.slice(1); wear(LOOKS.some((x) => x[0] === named) ? named : saved);
 tour(location.hash.slice(1));
 loadArt().then(refresh); // the screens work without the drawings, so do not wait for them
-addEventListener('hashchange', () => tour(location.hash.slice(1)));
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (LOOKS.some((x) => x[0] === h)) { tour('today'); wear(h); } else tour(h); });

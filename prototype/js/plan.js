@@ -1,4 +1,5 @@
 // The plan beyond this week: any week, the year ahead, time off, and shorter sessions.
+import { scene } from './looks.js';
 import { EX, HISTORY, RETESTS } from './data.js';
 import { S, slot, have } from './state.js';
 import { on, root, push, pop, refresh, sheet, closeSheet, menu, ask, toast, esc, link, menuButton, radio, itemName, target, minutes, plural } from './ui.js';
@@ -39,6 +40,15 @@ export function weekOf(n) {
     x.status = s.status === 'rest' ? 'rest' : done ? (missed === IDS[i] ? 'missed' : 'done') : s.status === 'optional' ? 'optional' : 'upcoming'; if (x.status === 'done') x.took = minutes(x.items); if (x.status === 'missed') x.items.forEach((q) => { delete q.got; });
     return x;
   }));
+}
+/** Totals for the block, worked out from the sample sessions. Both sides count. */
+export function stats() {
+  const wk = Array.from({ length: NOW }, (_, i) => weekOf(i + 1)); const all = wk.flat(); const done = all.filter((s) => s.status === 'done');
+  const one = (it) => (it.ex && Array.isArray(it.got) && EX[it.ex].unit === 'reps' ? it.got.reduce((x, y) => x + y, 0) * (EX[it.ex].side ? 2 : 1) : 0); const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
+  const reps = (s) => (s.status === 'done' ? sum(s.items, one) : 0); const kilos = (s) => (s.status === 'done' ? sum(s.items, (it) => one(it) * (it.kg || 0)) : 0);
+  const today = (NOW - 1) * 7 + S.week.findIndex((s) => s.id === S.today);
+  return { hours: (sum(done, (s) => s.took) / 60).toFixed(1), reps: sum(done, reps), heavy: Math.max(...done.flatMap((s) => s.items.map((it) => it.kg || 0))), vol: wk.slice(0, -1).map((w) => sum(w, kilos)), days: wk[NOW - 2].map((s) => [s.dow, reps(s)]),
+    grid: all.slice(today - 29, today + 1).map((s, i) => (s.status === 'done' ? 'done' : i === 29 ? 'now' : s.status === 'missed' ? 'missed' : '')) };
 }
 const label = (n) => { const { b, w } = where(n); return b === 1 ? `Week ${w}` : `Block 2, week ${w}`; };
 const about = (n) => { const l = weekOf(n); const real = l.filter((s) => !['rest', 'optional'].includes(s.status) && !s.bonus); const d = real.filter((s) => s.status === 'done').length; return [range(n), n <= NOW ? `${d} of ${real.length} done` : plural(real.length, 'session'), light(n) ? 'lighter' : '', tests(n) ? 'retests' : ''].filter(Boolean).join(', '); };
@@ -100,5 +110,6 @@ root('plan', {
   body: () => `<p class="lede">${FOCI[S.year[0].focus][0]} block, week ${NOW} of ${S.nextFrom - 1}</p>${S.paused ? `<div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div><p class="foot">Paused. The weeks wait for you.</p>` : ''}
   <div class="block12" role="img" aria-label="Week ${NOW} of ${S.nextFrom - 1}. ${S.nextFrom > 8 ? 'Weeks 4 and 8 are' : 'Week 4 was'} lighter.">${Array.from({ length: S.nextFrom - 1 }, (_, i) => `<i class="${i < NOW ? 'on' : ''} ${light(i + 1) ? 'l' : ''}"></i>`).join('')}</div>
   <h3 class="sec" style="margin-top:24px">This week</h3><ul class="list">${S.week.filter((s) => s.status !== 'rest').map((s) => link({ label: s.name, sub: dayStatus(s), act: `openDay:${s.id}` })).join('')}</ul>
+  ${S.design === 'landscapes' ? `<h3 class="sec">The year ahead</h3><div class="scenes">${S.year.map((y, i) => scene({ img: ['wed', 'tue', 'mon', 'thu'][i], word: { balanced: 'Balanced', cardio: 'Cardio', strength: 'Strength', rotate: 'Rotating' }[y.focus] || 'Block', tag: i ? `From ${dmy(dt(yearWeek(i)))}` : `Now, until ${dmy(dt(S.nextFrom - 1, 6))}`, act: i === 0 ? 'weeks' : i === 1 ? 'newBlock' : `yearSet:${i}`, label: `${FOCI[y.focus][0]} block` })).join('')}</div>` : ''}
   <h3 class="sec">Coming up</h3><ul class="list">${link({ label: 'Next week', sub: about(NOW + 1), act: `week:${NOW + 1}` })}${link({ label: 'All weeks', sub: 'Look back, or further ahead', act: 'weeks' })}${link({ label: 'The year ahead', sub: `Next block: ${FOCI[S.year[1].focus][0].toLowerCase()}`, act: 'year' })}${link({ label: S.paused ? 'Restart or change the plan' : 'Pause or change the plan', sub: 'Time off, or a new focus', act: 'planMenu' })}</ul>`,
 });

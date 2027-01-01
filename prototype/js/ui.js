@@ -16,6 +16,7 @@ const P = {
   plan: '<path d="M9.500 6.500H20M9.500 12H20M9.500 17.500H20"/><path d="M4.800 6.500h.01M4.800 12h.01M4.800 17.500h.01" stroke-width="3"/>',
   library: '<path d="M8 7.500v9M4.800 9.500v5M16 7.500v9M19.200 9.500v5M8 12h8"/>', progress: '<path d="M4 18.500 9.500 12l4 3.500L20 7"/><path d="M15.500 6.500H20V11"/>',
   undo: '<path d="M8.500 5 4.500 9l4 4"/><path d="M5 9h9a5.500 5.500 0 0 1 0 11h-3"/>', prev: '<path d="M18 6v12l-8.500-6z"/><path d="M6.500 6v12"/>', next: '<path d="M6 6v12l8.500-6z"/><path d="M17.500 6v12"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', down: '<path d="m6 9.500 6 6 6-6"/>',
   list: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 export const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
@@ -44,13 +45,17 @@ const roots = {}; const stacks = { today: [], plan: [], progress: [] };
 let tab = 'today'; let app;
 export const root = (name, def) => { roots[name] = def; };
 
+/** The design concept in use, or null for the current design. It can supply a tab's heading and buttons. */
+let skin = null;
+export const setSkin = (id, x) => { skin = x || null; app.dataset.design = id; };
+
 /** A screen is { title, group, large, actions, body(), bar() }. */
 function draw(s, el) {
   const keep = $('.body', el)?.scrollTop || 0; const side = s.el ? $('.chips', el)?.scrollLeft : 0;
   const focus = el.contains(document.activeElement) ? document.activeElement?.dataset?.do : null;
-  const bar = s.bar?.() || '';
-  el.className = `screen ${s.isRoot ? 'root' : ''} ${s.group ? 'group' : ''} ${keep > 36 ? 'scrolled' : ''}`;
-  el.innerHTML = `<header class="nav"><div class="side">${s.isRoot ? '' : `<button class="ib" data-do="back" aria-label="Back">${ic('back')}</button>`}</div>
+  const bar = s.bar?.() || ''; const own = s.isRoot && skin;
+  el.className = `screen ${s.isRoot ? 'root' : ''} ${own ? 'own' : ''} ${s.group ? 'group' : ''} ${keep > 36 ? 'scrolled' : ''}`;
+  el.innerHTML = own ? `<header class="nav">${skin.head(s)}<div class="side">${(s.id === 'today' && skin.actions || s.actions)()}</div></header><div class="body">${s.body()}</div>` : `<header class="nav"><div class="side">${s.isRoot ? '' : `<button class="ib" data-do="back" aria-label="Back">${ic('back')}</button>`}</div>
     <div class="t ${s.always ? 'always' : ''}" ${s.large ? 'aria-hidden="true"' : ''}>${esc(s.title)}</div><div class="side" style="justify-content:flex-end">${s.actions?.() || ''}</div></header>
     <div class="body">${s.large ? `<h1 class="large">${esc(s.title)}</h1>` : ''}${s.body()}</div>${bar ? `<div class="bar">${bar}</div>` : ''}`;
   const b = $('.body', el); b.scrollTop = keep; if (side) $('.chips', el).scrollLeft = side;
@@ -61,8 +66,8 @@ function draw(s, el) {
 export function boot() {
   app = $('#app');
   app.innerHTML = `${TABS.map(([id]) => `<main class="tab" id="tab-${id}" aria-label="${id}"></main>`).join('')}
-    <div id="probe" aria-hidden="true" style="position:absolute;width:10rem;height:1px;visibility:hidden"></div><nav class="tabbar" role="tablist" aria-label="Main">${TABS.map(([id, n]) => `<button role="tab" data-do="tab:${id}" aria-selected="false">${ic(id)}<span>${n}</span></button>`).join('')}</nav>`;
-  for (const [id] of TABS) { const s = { ...roots[id], isRoot: true }; stacks[id] = [s]; const el = document.createElement('section'); $(`#tab-${id}`).append(el); draw(s, el); }
+    <div id="probe" aria-hidden="true" style="position:absolute;width:10rem;height:1px;visibility:hidden"></div><nav class="tabbar" role="tablist" aria-label="Main">${TABS.map(([id, n]) => `<button role="tab" data-do="tab:${id}" aria-selected="false">${ic(id)}<span>${n}</span></button>`).join('')}</nav><button class="fab" data-do="addMenu" aria-label="New workout">${ic('plus')}</button>`;
+  for (const [id] of TABS) { const s = { ...roots[id], id, isRoot: true }; stacks[id] = [s]; const el = document.createElement('section'); $(`#tab-${id}`).append(el); draw(s, el); }
   sizes(); new ResizeObserver(sizes).observe($('#probe')); new ResizeObserver(sizes).observe(app); showTab('today');
 }
 function sizes() { const w = app.clientWidth; const rem = $('#probe').getBoundingClientRect().width / 10; app.classList.toggle('narrow', w < 350); app.classList.toggle('xl', w / rem < 15); }
@@ -83,7 +88,7 @@ export function refresh() {
   tabbar();
   if (layers.sheets.length) layers.sheets[layers.sheets.length - 1].draw();
 }
-function tabbar() { const t = $('.tabbar'); const show = stacks[tab].length === 1; t.style.visibility = show ? '' : 'hidden'; inertAll(); }
+function tabbar() { const t = $('.tabbar'); const show = stacks[tab].length === 1; t.style.visibility = $('.fab').style.visibility = show ? '' : 'hidden'; inertAll(); }
 export function push(s) {
   if (stacks[tab].includes(s)) return; // a second tap while it slides in
   const el = document.createElement('section'); stacks[tab].push(s); draw(s, el); $(`#tab-${tab}`).append(el); el.classList.add('push');
@@ -119,7 +124,7 @@ const layers = { full: null, sheets: [], pop: null };
 let lastFocus = [];
 function inertAll() {
   const over = layers.sheets.length || layers.pop;
-  $$('.tab, .tabbar').forEach((x) => { x.inert = !!(layers.full || over); });
+  $$('.tab, .tabbar, .fab').forEach((x) => { x.inert = !!(layers.full || over); });
   if (layers.full) layers.full.el.inert = !!over;
   layers.sheets.forEach((s, i) => { s.el.inert = !!layers.pop || i < layers.sheets.length - 1; });
 }
@@ -196,11 +201,13 @@ let tt; export function toast(t) { $('.toast')?.remove(); const d = document.cre
 /** The one menu, in the same corner of every tab. */
 /** A session's name with its "..." on the same line. */
 export const sessionHead = (name, act) => `<div class="head"><h2 class="title">${esc(name)}</h2><button class="ib" data-do="${act}" aria-label="More for ${esc(name)}">${ic('more')}</button></div>`;
-/** A session's list, with a divider between warm-up, strength, cardio and mobility. */
-export function sections(items, row) {
-  const part = (x) => (x.r === 'warmup' ? 'warm' : x.r ? 'mobility' : x.iv || EX[x.ex].pattern === 'Cardio' ? 'cardio' : 'strength');
-  return `<ul class="list">${items.map((x, i) => (i && part(x) !== part(items[i - 1]) ? '</ul><hr class="cut"><ul class="list">' : '') + row(x, i)).join('')}</ul>`;
+/** A session in parts: warm-up, strength, cardio, mobility. Each part is a list of [item, position]. */
+export function parts(items) {
+  const part = (x) => (x.r === 'warmup' ? 'warm' : x.r ? 'mobility' : x.iv || EX[x.ex].pattern === 'Cardio' ? 'cardio' : 'strength'); const out = [];
+  items.forEach((x, i) => { if (!i || part(x) !== part(items[i - 1])) out.push([]); out.at(-1).push([x, i]); }); return out;
 }
+/** A session's list, with a divider between its parts. */
+export const sections = (items, row) => parts(items).map((p) => `<ul class="list">${p.map(([x, i]) => row(x, i)).join('')}</ul>`).join('<hr class="cut">');
 export const menuButton = () => `<button class="ib" data-do="mainMenu" aria-label="Menu">${ic('list')}</button>`;
 export const seg = (label, opts, val, act) => `<div class="seg" role="radiogroup" aria-label="${esc(label)}">${opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<button role="radio" aria-checked="${String(v) === String(val)}" data-do="${act}:${v}">${esc(l)}</button>`; }).join('')}</div>`;
 export const pick = ({ label, sub, on: sel, act, extra = '' }) => `<li><button class="row ${sel ? 'on' : ''}" role="checkbox" aria-checked="${!!sel}" data-do="${act}"><span class="g"><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${extra}<span class="mark">${ic('check')}</span></button></li>`;
