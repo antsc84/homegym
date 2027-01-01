@@ -1,7 +1,7 @@
 // Equipment, locations, and the menu with its screens.
 import { CATALOG, EQ, EQ_NOTE, KB_SIZES, LOCATIONS } from './data.js';
 import { S, have } from './state.js';
-import { on, push, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, pick, seg, itemName, plural, run, showTab } from './ui.js';
+import { on, push, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, pick, seg, itemName, nameOf, plural, run, showTab } from './ui.js';
 import { searchBox, onType } from './library.js';
 import { relevel } from './progress.js';
 import { FOCI } from './block.js';
@@ -54,7 +54,7 @@ on({
   locMenu: () => menu('Locations', [['Add a location', 'locNew'], ...(S.loc === 'Home' ? [] : [[`Remove ${S.loc}`, `locDel:${S.loc}`, 'del']])]),
   locNew: () => { const n = Object.keys(S.kit).includes('Other') ? null : 'Other'; if (n) { S.kit[n] = []; S.loc = n; refresh(); toast('Added. Naming comes in the real app.'); } else toast('One extra location in the prototype'); },
   locDel: (l) => ask(`Remove ${l}?`, 'Its equipment list goes. Your workouts and history stay.', [['Remove', `locGone:${l}`, 'danger'], ['Cancel', null]]), locGone: (l) => { delete S.kit[l]; S.loc = 'Home'; refresh(); },
-  clashes: () => sheet({ title: `Swaps for ${S.loc}`, body: () => { const c = clashes(S.kit[S.loc]); return c.length ? c.map(([s, l]) => `<p class="gh">${s.day}, ${esc(s.name)}</p><ul class="list">${l.map((x) => link({ label: itemName(x), sub: 'Choose what replaces it', act: `daySwap:${s.id}:${s.items.indexOf(x)}` })).join('')}</ul>`).join('') : '<p class="gh">All sorted. Everything planned works here.</p>'; }, onClose: () => setTimeout(refresh) }),
+  clashes: () => sheet({ title: `Swaps for ${S.loc}`, body: () => { const c = clashes(S.kit[S.loc]); return c.length ? c.map(([s, l]) => `<p class="gh">${s.day}, ${esc(nameOf(s))}</p><ul class="list">${l.map((x) => link({ label: itemName(x), sub: 'Choose what replaces it', act: `daySwap:${s.id}:${s.items.indexOf(x)}` })).join('')}</ul>`).join('') : '<p class="gh">All sorted. Everything planned works here.</p>'; }, onClose: () => setTimeout(refresh) }),
 
   mainMenu: () => push(menuScreen),
   goals: () => { closeSheet(true); push(goalsScreen); }, settings: () => { closeSheet(true); push(settingsScreen); }, data: () => { closeSheet(true); push(dataScreen); },

@@ -1,3 +1,4 @@
+import { redoWeeks } from './plan.js';
 // Workout mode: one exercise at a time, the full list a swipe away.
 import { EX, ROUTINES, restOf } from './data.js';
 import { S, slot, stepKg } from './state.js';
@@ -232,6 +233,6 @@ function run2() {
     s.status = 'done'; s.moved = null; s.doneOn = 'today'; s.took = W.took;
     const b = S.balance.find(([n]) => n === s.kind); if (b) { b[1] = Math.min(b[2], b[1] + 1); if (b[2] > 1) b[3] = `${b[1]} of ${b[2]} ${b[0] === 'Mobility' ? 'finishers' : 'sessions'}`; else b[3] = 'Done'; }
   }
-  if (planned) S.sel = s.id in { mon: 1, tue: 1, wed: 1, thu: 1, fri: 1, sat: 1, sun: 1 } ? s.id : S.sel; else if (any) S.sel = S.today; S.active = null; W = null; closeFull();
+  if (planned) S.sel = s.id in { mon: 1, tue: 1, wed: 1, thu: 1, fri: 1, sat: 1, sun: 1 } ? s.id : S.sel; else if (any) S.sel = S.today; if (any) redoWeeks(); S.active = null; W = null; closeFull();
 }
 const kindOf = (l) => (l.some((x) => x.iv) ? 'VO2 max' : l.some((x) => x.ex && EX[x.ex].pattern !== 'Cardio') ? 'Strength' : l.some((x) => x.ex) ? 'Endurance' : 'Mobility');

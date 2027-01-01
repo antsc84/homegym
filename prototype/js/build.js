@@ -1,7 +1,7 @@
 // Build your own, and "Make me a session".
 import { EX, EQ, EQ1, ROUTINES } from './data.js';
 import { S, slot, have, stepKg } from './state.js';
-import { on, push, pop, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, seg, pick, radio, stepper, itemName, target, minutes, plural, showTab, sessionHead, sections } from './ui.js';
+import { on, push, pop, popToRoot, refresh, sheet, closeSheet, menu, ask, toast, esc, ic, link, seg, pick, radio, stepper, itemName, nameOf, target, minutes, plural, showTab, sessionHead, sections } from './ui.js';
 import { pickExercises, onType } from './library.js';
 import { startAt } from './paths.js';
 import { choose, remember, cardio, DAYS, shortUpper } from './pick.js';
@@ -21,7 +21,7 @@ const mk = {
 const TEMPLATES = {
   full: ['Full body', () => [mk.warmup(), mk.sets([it('goblet'), it('row')]), mk.superset([it('floorpress'), it('rollout')]), mk.mobility('fri')]],
   short: ['Short and hard', () => [mk.warmup(), mk.emom([it('swing', { n: 10, sets: 1 })]), mk.intervals('bikeint', [8, 20, 40])]],
-  easy: ['Easy cardio and mobility', () => [mk.steady('easybike', 25), mk.mobility('thu')]],
+  easy: ['Endurance, easy', () => [mk.steady('easybike', 25), mk.mobility('thu')]],
 };
 let B = null;
 const perRound = (b) => ['superset', 'circuit'].includes(b.type);
@@ -47,7 +47,7 @@ const fromItems = (items) => { const out = []; for (const x of items) { const c 
 on({
   buildStart: () => sheet({ title: 'Build your own', body: () => `<ul class="list"><li><button class="row act" data-do="bNew"><span class="g">Start blank</span></button></li></ul><p class="gh">Templates</p><ul class="list">${Object.entries(TEMPLATES).map(([k, [n, f]]) => link({ label: n, sub: f().map((b) => T[b.type][0]).join(', '), act: `bTemplate:${k}` })).join('')}</ul><p class="gh">Past sessions</p><ul class="list">${S.week.filter((s) => s.status === 'done').map((s) => link({ label: s.name, sub: `${s.day}, ${s.took} min`, act: `buildFrom:${s.id}` })).join('')}</ul>` }),
   bNew: () => { closeSheet(); openBuilder('My workout', []); }, bTemplate: (k) => { closeSheet(); openBuilder(TEMPLATES[k][0], TEMPLATES[k][1]()); },
-  buildFrom: (id) => { closeSheet(true); const s = slot(id); openBuilder(`${s.name} copy`, fromItems(s.items)); },
+  buildFrom: (id) => { closeSheet(true); const s = slot(id); openBuilder(`${nameOf(s)} copy`, fromItems(s.items)); },
   openSaved: (i) => { const w = structuredClone(S.saved[i]); openBuilder(w.name, w.blocks); },
   bBlock: () => sheet({ title: 'Add block', body: () => `<ul class="list">${Object.entries(T).map(([k, [n, s]]) => link({ label: n, sub: s, act: `bType:${k}` })).join('')}</ul>` }),
   bType(k) { closeSheet(); B.blocks.push(mk[k]()); refresh(); if (['sets', 'superset', 'circuit', 'emom'].includes(k)) addTo(B.blocks.length - 1, true); },
@@ -92,7 +92,7 @@ function generate() { for (const k of S.open) if (k.startsWith('made:')) S.open.
     return done(FOCUS[f][0], 'Your main lifts, at the level you have reached. They stay the same so you can progress them. Try another changes the smaller ones.');
   }
   if (f === 'mob') { const l = ['sat', 'thu', 'wed', 'mon', 'fri'].sort(() => Math.random() - 0.5); for (const r of l) if (ROUTINES[r].min <= left) push2({ r }); return done('Mobility', 'Guided holds and slow reps. Nothing that tires you for tomorrow.'); }
-  if (f === 'end') { const n = Math.max(5, Math.min(left, 45) - (left > 25 ? 5 : 0)); push2(it(cardio('Endurance', M.kit) || 'walk', { n })); if (left >= 5) push2({ r: any(['fri', 'wed', 'mon']) }); return done('Easy cardio', 'Counts towards your weekly endurance time. Keep it easy enough to talk.'); }
+  if (f === 'end') { const n = Math.max(5, Math.min(left, 45) - (left > 25 ? 5 : 0)); push2(it(cardio('Endurance', M.kit) || 'walk', { n })); if (left >= 5) push2({ r: any(['fri', 'wed', 'mon']) }); return done('Endurance', 'Counts towards your weekly endurance time. Keep it easy enough to talk.'); }
   const iv = any(left >= 28 ? [[4, 240, 180], [6, 180, 90]] : left >= 16 ? [[8, 60, 60], [5, 120, 60], [16, 30, 30]] : left >= 13 ? [[6, 60, 60], [12, 30, 30]] : [[Math.min(10, left), 20, 40], [Math.min(10, left), 30, 30]]);
   const c = cardio('VO2 max', M.kit); if (c) push2({ ex: c, iv }); else push2(it('walk', { n: left, note: 'Fast up any hills' }));
   if (left >= 5) push2({ r: left >= 10 ? 'thu' : any(['fri', 'wed']) });

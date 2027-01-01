@@ -52,7 +52,8 @@ button.pill { min-height: 44px; }
 [data-design="cards"] .week [aria-selected="true"] :is(.n, .d) { color: var(--label); font-weight: 700; }
 .count { color: var(--label2); margin: 4px 2px 12px; }
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.card { background: var(--tile); border-radius: 20px; box-shadow: var(--lift); scroll-margin: 12px 0 100px; }
+.card { background: var(--tile); border-radius: 20px; box-shadow: var(--lift); scroll-margin: 12px 0; }
+.root .card { scroll-margin-bottom: 100px; }
 .cardtop { position: relative; display: block; width: 100%; padding: 16px 52px 16px 18px; border-radius: 20px; }
 .cardtop > span:not(.sr) { display: block; }
 .card .meta, .card .where { color: var(--label2); font-size: var(--t-sub); }
@@ -87,7 +88,7 @@ button.pill { min-height: 44px; }
 .scene { position: relative; isolation: isolate; container-type: inline-size; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; height: 232px; padding: 14px; border-radius: 30px; overflow: hidden; background: #3a4654 center 58% / cover no-repeat; color: #fff; }
 .scene.hero { height: clamp(200px, calc(62svh - 170px), 400px); background-position: center 70%; }
 .scene::after { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit; background: linear-gradient(transparent 46%, rgb(14 20 30 / .5)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
-.word { position: absolute; z-index: -1; left: 50%; bottom: -.13em; transform: translateX(-50%); font-size: min(calc(196cqw / var(--k)), 150px); line-height: 1; font-weight: 700; letter-spacing: -.05em; white-space: nowrap; color: transparent; background: linear-gradient(rgb(255 255 255 / .96), rgb(255 255 255 / .5)); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: .6px rgb(255 255 255 / .5); filter: drop-shadow(0 2px 8px rgb(0 0 0 / .22)); padding: 0 .08em; }
+.word { position: absolute; z-index: -1; left: 50%; bottom: -.13em; transform: translateX(-50%); font-size: min(calc(188cqw / var(--k)), 150px); line-height: 1; font-weight: 700; letter-spacing: -.05em; white-space: nowrap; color: transparent; background: linear-gradient(rgb(255 255 255 / .96), rgb(255 255 255 / .5)); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: .6px rgb(255 255 255 / .5); filter: drop-shadow(0 2px 8px rgb(0 0 0 / .22)); padding: 0 .08em; }
 .cover { position: absolute; inset: 0; border-radius: 30px; }
 .cover:focus-visible { outline-offset: -5px; outline-color: #fff; border-radius: 30px; }
 .tag, .glass { position: relative; background: rgb(28 34 44 / .58); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .35); }
@@ -193,14 +194,28 @@ h3.block5 { margin-bottom: 12px; }
 :is([data-design="mix"], [data-design="cards"], [data-design="landscapes"], [data-design="studio"], [data-design="charcoal"]) .root::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: calc(max(var(--safe-b), 14px) + 72px); pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 92%, transparent) 62%); }
 
 /* ---------- 5. combined ---------- */
-[data-design="mix"] .when { text-transform: none; letter-spacing: 0; }
-[data-design="mix"] .week { margin: 6px -6px 16px; }
 [data-design="mix"] .week button { background: var(--tile); box-shadow: var(--lift); }
 [data-design="mix"] .week .n { background: light-dark(#eef0f4, #333337); }
 [data-design="mix"] .week [aria-selected="true"] { background: var(--accent); box-shadow: 0 6px 16px light-dark(rgb(0 90 200 / .28), transparent); }
 [data-design="mix"] .week [aria-selected="true"] .d { color: #fff; }
 [data-design="mix"] .week [aria-selected="true"] .n { background: #fff; color: #000; }
 [data-design="mix"] .week [aria-selected="true"] .s { --label2: #fff; --accent-text: #fff; }
+.scene.home { width: 100%; height: clamp(190px, calc(62svh - 232px), 330px); background-position: center 66%; }
+.glass.go { pointer-events: none; }
+.glass.go svg { width: 20px; height: 20px; stroke-width: 2.4; }
+/* swiping: a little of the next day shows at each edge */
+.swiper { margin: 0 calc(-1 * var(--m)); overflow: hidden; overflow: clip; -webkit-user-select: none; user-select: none; }
+.slides { --gap: 10px; --at: calc(100% - 2 * var(--m)); display: flex; gap: var(--gap); transform: translateX(calc(var(--m) - var(--at) - var(--gap) + var(--dx, 0px))); }
+.swiper, .swiper * { touch-action: pan-y; }
+.page { flex: 0 0 var(--at); min-width: 0; display: flex; }
+.glide > .slides { transition: transform .3s var(--ease); }
+.swiper.weeks { margin-top: -4px; }
+.swiper.weeks .slides { --gap: calc(2 * var(--m)); }
+.swiper.weeks .week { flex: 1; min-width: 0; margin: 10px -6px 18px; }
+.swiper.day { margin-bottom: 16px; }
+.own .nav .foot { white-space: nowrap; }
+.narrow .nav .total, :is(.xl, .narrow) .lead .rest { display: none; }
+.own .nav .side .pill { font-size: min(var(--t-sub), 20px); white-space: nowrap; background: var(--tile); box-shadow: var(--lift); color: var(--accent-text); font-weight: 500; margin-right: 6px; padding: 5px 16px; }
 .scene.short { height: clamp(168px, calc(62svh - 288px), 250px); background-position: center 62%; }
 .tag b { display: block; font-weight: 600; }
 .reel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: calc(var(--m) + 24px); margin: 10px calc(-1 * var(--m)) 0; padding: 0 var(--m); scrollbar-width: none; }
@@ -208,6 +223,6 @@ h3.block5 { margin-bottom: 12px; }
 .reel > div { flex: none; width: min(272px, 78%); scroll-snap-align: start; display: flex; }
 .reel .scene { width: 100%; height: 200px; border-radius: 26px; }
 /* the label wraps at large text, so the word gets a strip of its own */
-.xl .scene.short, .xl .reel .scene { height: auto; min-height: 168px; padding-bottom: min(25vw, 120px); }
+.xl .scene:is(.short, .home), .xl .reel .scene { height: auto; min-height: 168px; padding-bottom: min(25vw, 120px); }
 .xl .reel .scene { padding-bottom: min(20vw, 96px); }
 [data-design="mix"] .tile { box-shadow: var(--lift); }

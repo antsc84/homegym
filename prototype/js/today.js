@@ -1,10 +1,12 @@
 // Today, the shared day view, and swapping.
 import { EX, eqText, ROUTINES } from './data.js';
 import { S, slot, options } from './state.js';
-import { $, on, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, menuButton, sessionHead, sections, radio, seg, itemName, target, minutes, plural, mmss } from './ui.js';
+import { $, on, run, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, menuButton, sessionHead, sections, radio, seg, itemName, nameOf, typeOf, onToday, target, minutes, plural, mmss } from './ui.js';
 import { startAt } from './paths.js';
 import { startWorkout } from './workout.js';
 import { LOOK } from './looks.js';
+import { weekOf, weekNo } from './plan.js';
+import { goTo } from './pager.js';
 
 const isDone = (s) => s.status === 'done';
 const when = (s) => (s.moved ? S.week.find((x) => x.id === s.moved) : s);
@@ -21,7 +23,7 @@ export function dayView(s, notes = '') {
   if (s.status === 'rest' && !LOOK[S.design]) return `<h2 class="title">Rest day</h2><p class="lede">${s.day}. Nothing planned.</p>`;
   const look = LOOK[S.design]; if (look) return look.day(s, helpers(s, notes));
   const btn = button(s);
-  return `${sessionHead(s.name, `dayMenu:${s.id}`)}<p class="lede">${dayStatus(s)}</p>
+  return `${sessionHead(nameOf(s), `dayMenu:${s.id}`)}<p class="lede">${dayStatus(s)}</p>
   <div class="actions"><button class="btn ${btn[2]}" data-do="${btn[1]}">${btn[0]}</button></div>
   ${notes}${sections(s.items, (it, i) => dayRow(s, it, i))}`;
 }
@@ -32,7 +34,7 @@ function button(s) {
     : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
 }
 /** What a design concept needs to lay out a day. */
-const helpers = (s, notes, after = '') => ({ status: dayStatus, button, notes, after, strip: strip(), row: (it, i) => dayRow(s, it, i) });
+const helpers = (s, notes, after = '') => ({ status: dayStatus, button, notes, after, strip: strip(slot(S.sel)?.far ? weekOf(weekNo(S.sel)) : S.week), row: (it, i) => dayRow(s, it, i) });
 const U = { reps: 'reps', sec: 'sec', m: 'm', min: 'min', rounds: 'rounds' };
 /** One line for an exercise: the result when it is done, otherwise the target. */
 export const lineOf = (s, it) => { const e = EX[it.ex]; return isDone(s) && Array.isArray(it.got) ? [it.kg ? `${it.kg} kg` : '', it.note, `${e.race ? mmss(it.got[0]) : `${it.got.join(', ')} ${U[e.unit]}`}${e.side ? ' each side' : ''}`].filter(Boolean).join(', ') : target(it); };
@@ -43,9 +45,10 @@ function dayRow(s, it, i) {
 }
 
 const MARK = { done: ic('check'), missed: '<i></i>', skipped: '', upcoming: '<b></b>', today: '<b></b>', optional: '', rest: '' };
-const strip = () => `<div class="week" role="tablist" aria-label="This week">${S.week.map((s) => {
+/** Seven days. list is any week; sel is the day to mark, if it is in this one. */
+export const strip = (list = S.week, sel = S.sel) => `<div class="week" role="tablist" aria-label="${list === S.week ? 'This week' : `Week of ${list[0].day}`}">${list.map((s) => {
   const words = s.moved ? 'moved' : { today: 'today', rest: 'rest day' }[s.status] || s.status;
-  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" aria-selected="${S.sel === s.id}" aria-label="${s.day} ${s.date}, ${esc(s.name)}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status]}</span></button>`;
+  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" aria-selected="${sel === s.id}" aria-label="${s.day}${s.far ? '' : ` ${s.date}`}, ${esc(nameOf(s))}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status]}</span></button>`;
 }).join('')}</div>`;
 
 root('today', {
@@ -54,7 +57,7 @@ root('today', {
   body() {
     if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
     const s = slot(S.sel); const here = S.week.filter((x) => x.moved === s.id); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
-    const note = s.id === S.today ? notes(missed) : ''; const also = `${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: x.name, sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${s.id === S.today ? extras() : ''}`;
+    const note = s.id === S.today ? notes(missed) : ''; const also = `${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: nameOf(x), sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${s.id === S.today ? extras() : ''}`;
     const look = LOOK[S.design]; if (look) return look.today(s, helpers(s, note, also));
     return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, note)}${also}`;
   },
@@ -62,17 +65,19 @@ root('today', {
 const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
 /** Only there when something needs you. */
 const backupRow = () => (S.backup > 30 ? `<ul class="list notes">${link({ label: 'Back up your data', sub: `Last copy ${S.backup} days ago`, act: 'backup' })}</ul>` : '');
-const notes = (missed) => { const l = missed.map((x) => link({ lead: '<i class="ring"></i>', label: `${x.name}, missed ${x.day}`, sub: 'Do it, move it or skip it', act: `pickDay:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
+const notes = (missed) => { const l = missed.map((x) => link({ lead: '<i class="ring"></i>', label: `${typeOf(x)}, missed ${x.day}`, sub: 'Do it, move it or skip it', act: `pickDay:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
 
-export const dayScreen = (id) => ({ title: slot(id).name, body: () => dayView(slot(id)) });
+export const dayScreen = (id) => ({ title: nameOf(slot(id)), body: () => dayView(slot(id)), bar: () => LOOK[S.design]?.bar?.(slot(id), helpers(slot(id), '')) });
 on({
-  pickDay: (id) => { S.sel = id; showTab('today'); $('#tab-today .body').scrollTop = 0; refresh(); },
+  pickDay: (id) => { if (S.design === 'mix' && goTo(id)) return; S.sel = id; showTab('today'); $('#tab-today .body').scrollTop = 0; refresh(); },
+  /* tapping Today again goes back to today */
+  tab: (id) => { if (id === 'today' && onToday() && S.sel !== S.today) run(`pickDay:${S.today}`); else showTab(id); },
   openDay: (id) => push(dayScreen(id)),
   addMenu: () => menu('Something extra', [['Make me a session', 'make', '', 'Ready in one tap'], ['Build your own', 'buildStart', '', 'Blank, from a template or a past session'], ...S.saved.map((w, i) => [w.name, `openSaved:${i}`, '', `Your workout, about ${w.min} min`])]),
-  start: (id) => startWorkout({ id, name: slot(id).name, items: slot(id).items }),
+  start: (id) => startWorkout({ id, name: nameOf(slot(id)), items: slot(id).items }),
   dayMenu(id) {
     const s = slot(id); const done = isDone(s);
-    menu(s.name, [
+    menu(nameOf(s), [
       ...(canTrim(s) ? [s.full ? ['Change the length', `trim:${id}`, '', `Now about ${minutes(s.items)} min`] : ['Short on time?', `trim:${id}`, '', 'Pick a shorter version']] : []),
       ...(done || s.far ? [] : [['Move to another day', `moveDay:${id}`], [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
       ['Edit a copy', `buildFrom:${id}`, '', 'Opens in the workout builder'],
@@ -81,7 +86,7 @@ on({
   skipDay(id) { const s = slot(id); if (s.status === 'skipped') { s.status = s.was; toast('Back in the plan'); } else { s.was = s.status; s.status = 'skipped'; s.moved = null; toast('Skipped. The plan carries on.'); } refresh(); },
   moveDay(id) {
     const s = slot(id); const from = S.week.findIndex((x) => x.id === S.today);
-    sheet({ title: `Move ${s.name}`, body: () => `<ul class="list">${S.week.slice(from).filter((d) => d.id !== id).map((d) => link({ label: d.id === S.today ? `Today, ${d.day}` : d.day, sub: d.status === 'rest' ? 'Rest day' : `Also has ${d.name}`, act: `moveTo:${id}:${d.id}` })).join('')}</ul><p class="gf">Your levels carry over whichever day you do it.</p>` });
+    sheet({ title: `Move ${nameOf(s)}`, body: () => `<ul class="list">${S.week.slice(from).filter((d) => d.id !== id).map((d) => link({ label: d.id === S.today ? `Today, ${d.day}` : d.day, sub: d.status === 'rest' ? 'Rest day' : `Also has ${nameOf(d)}`, act: `moveTo:${id}:${d.id}` })).join('')}</ul><p class="gf">Your levels carry over whichever day you do it.</p>` });
   },
   moveTo(id, to) { closeSheet(); slot(id).moved = to; toast(`Moved to ${slot(to).day}`); refresh(); },
   editDone: (id) => editDone(slot(id)),

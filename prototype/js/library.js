@@ -1,5 +1,6 @@
 // All exercises, exercise detail and the exercise picker used by the builder.
 import { EX, eqText, PATTERNS, HISTORY } from './data.js';
+import { everywhere } from './progress.js';
 import { S, slot, have } from './state.js';
 import { $, on, push, refresh, sheet, closeSheet, menu, toast, esc, ic, fig, link, pick, target, plural } from './ui.js';
 import { openSwap, swapItem, doseText } from './today.js';
@@ -54,7 +55,7 @@ on({
   libMenu: () => menu('Show', [['My equipment only', 'libAll:', '', L.every ? '' : 'Showing now'], ['Every exercise', 'libAll:1', '', L.every ? 'Showing now' : '']]), libAll: (v) => { L.every = v === '1'; refresh(); },
   exMenu: (id) => menu(EX[id].name, [['Add to a new workout', `exAdd:${id}`], S.never.has(id) ? ['Show it again', `exBack:${id}`] : ['Never show me this', `neverAsk:${id}`, 'del']]),
   exBack: (id) => { S.never.delete(id); refresh(); toast('Back in your suggestions'); }, exAdd: (id) => addToWorkout(id),
-  daySwap(sid, i) { const s = slot(sid); openSwap(s.items[i].ex, s.items.filter((x) => x.ex).map((x) => x.ex), (to, scope) => { const from = s.items[i].ex; swapItem(s.items[i], to); if (scope === 'always') S.week.filter((d) => d.status !== 'done').forEach((d) => d.items.forEach((x) => x.ex === from && swapItem(x, to))); }); },
+  daySwap(sid, i) { const s = slot(sid); openSwap(s.items[i].ex, s.items.filter((x) => x.ex).map((x) => x.ex), (to, scope) => { const from = s.items[i].ex; swapItem(s.items[i], to); s.edited = true; if (scope === 'always') everywhere(from, (x) => swapItem(x, to)); }); },
 });
 
 /* ---------- picker ---------- */

@@ -1,7 +1,7 @@
 // Everything the prototype remembers, in memory only. Reloading starts again.
 import { WEEK, TODAY, EX, LOCATIONS, BELLS, BALANCE, KB_SIZES } from './data.js';
 export const S = {
-  week: structuredClone(WEEK), sel: TODAY, today: TODAY,
+  week: structuredClone(WEEK), /* the plan without one-off changes, for later weeks */ base: structuredClone(WEEK), sel: TODAY, today: TODAY,
   loc: 'Home', kit: structuredClone(LOCATIONS), bells: { ...BELLS },
   never: new Set(), always: {}, saved: [], extra: [], made: null, level: {}, miss: { press: 3 }, hush: new Set(), weeks: {}, next: null, nextFrom: 13, paused: false, sound: true, auto: true, backup: 12, teen: false, active: null, balance: structuredClone(BALANCE), look: 'auto', design: 'mix', open: new Set(), text: 'auto',
 };

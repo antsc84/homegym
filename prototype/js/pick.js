@@ -41,8 +41,10 @@ const H = ['Horizontal']; const O = ['Overhead']; const R = ['Row']; const V = [
 /** Movement slots for each kind of strength day. */
 export const DAYS = {
   whole: [{ p: 'Squat', main: 1 }, { p: 'Push', sub: H, main: 1 }, { p: 'Pull', sub: R, main: 1 }, { p: 'Hinge', main: 1 }, { p: 'Push', sub: ['Shoulders', 'Arms', 'Chest'], acc: 1 }, { p: 'Pull', sub: ['Arms', 'Upper back'], acc: 1 }, { p: 'Core' }, { p: 'Carry' }],
+  /* the second whole body day of a week: the same patterns, led by the other ones */
+  whole2: [{ p: 'Hinge', main: 1 }, { p: 'Push', sub: O, main: 1 }, { p: 'Pull', sub: V, main: 1 }, { p: 'Squat', sub: ['One leg', 'Side to side'], main: 1 }, { p: 'Pull', sub: ['Arms', 'Upper back'], acc: 1 }, { p: 'Push', sub: ['Shoulders', 'Arms', 'Chest'], acc: 1 }, { p: 'Carry' }, { p: 'Core' }],
   a: [{ p: 'Squat', main: 1 }, { p: 'Push', sub: H, main: 1 }, { p: 'Pull', sub: R, main: 1 }, { p: 'Pull', sub: ['Arms'], acc: 1 }, { p: 'Core' }],
-  b: [{ p: 'Hinge', main: 1 }, { p: 'Push', sub: O, main: 1 }, { p: 'Pull', sub: V, main: 1 }, { p: 'Push', sub: ['Arms', 'Shoulders'], acc: 1 }, { p: 'Carry' }],
+  b: [{ p: 'Hinge', main: 1 }, { p: 'Pull', sub: V, main: 1 }, { p: 'Push', sub: O, main: 1 }, { p: 'Push', sub: ['Arms', 'Shoulders'], acc: 1 }, { p: 'Carry' }],
   c: [{ p: 'Squat', sub: ['One leg', 'Side to side'], main: 1 }, { p: 'Hinge', main: 1 }, { p: 'Push', sub: H, main: 1 }, { p: 'Pull', sub: ['Upper back'], acc: 1 }, { p: 'Core' }],
   d: [{ p: 'Push', sub: O, main: 1 }, { p: 'Pull', sub: R, main: 1 }, { p: 'Push', sub: ['Shoulders', 'Chest', 'Arms'], acc: 1 }, { p: 'Pull', sub: ['Arms'], acc: 1 }, { p: 'Carry' }],
 };

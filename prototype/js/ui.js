@@ -49,13 +49,19 @@ export const root = (name, def) => { roots[name] = def; };
 let skin = null;
 export const setSkin = (id, x) => { skin = x || null; app.dataset.design = id; };
 
+const headOf = (s) => `${skin.head(s)}<div class="side">${(s.id === 'today' && skin.actions || s.actions)()}</div>`;
+/** For the swiping on Today, which changes the day without redrawing the screen. */
+export const todayBody = () => roots.today.body();
+export const todayHead = (el) => { $('.nav', el).innerHTML = headOf(stacks.today[0]); };
+export const onToday = () => tab === 'today' && stacks.today.length === 1;
+
 /** A screen is { title, group, large, actions, body(), bar() }. */
 function draw(s, el) {
   const keep = $('.body', el)?.scrollTop || 0; const side = s.el ? $('.chips', el)?.scrollLeft : 0; const reel = $('[data-reel]', el)?.scrollLeft;
   const focus = el.contains(document.activeElement) ? document.activeElement?.dataset?.do : null;
   const bar = s.bar?.() || ''; const own = s.isRoot && skin;
   el.className = `screen ${s.isRoot ? 'root' : ''} ${own ? 'own' : ''} ${s.group ? 'group' : ''} ${keep > 36 ? 'scrolled' : ''}`;
-  el.innerHTML = own ? `<header class="nav">${skin.head(s)}<div class="side">${(s.id === 'today' && skin.actions || s.actions)()}</div></header><div class="body">${s.body()}</div>` : `<header class="nav"><div class="side">${s.isRoot ? '' : `<button class="ib" data-do="back" aria-label="Back">${ic('back')}</button>`}</div>
+  el.innerHTML = own ? `<header class="nav">${headOf(s)}</header><div class="body">${s.body()}</div>` : `<header class="nav"><div class="side">${s.isRoot ? '' : `<button class="ib" data-do="back" aria-label="Back">${ic('back')}</button>`}</div>
     <div class="t ${s.always ? 'always' : ''}" ${s.large ? 'aria-hidden="true"' : ''}>${esc(s.title)}</div><div class="side" style="justify-content:flex-end">${s.actions?.() || ''}</div></header>
     <div class="body">${s.large ? `<h1 class="large">${esc(s.title)}</h1>` : ''}${s.body()}</div>${bar ? `<div class="bar">${bar}</div>` : ''}`;
   const b = $('.body', el); b.scrollTop = keep; if (side) $('.chips', el).scrollLeft = side;
@@ -215,6 +221,21 @@ export const pick = ({ label, sub, on: sel, act, extra = '' }) => `<li><button c
 export const radio = ({ label, sub, on: sel, act }) => `<li><button class="row" role="radio" aria-checked="${!!sel}" data-do="${act}"><span class="g"><span class="${sel ? 'b' : ''}">${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${sel ? ic('check', 'tick') : '<span style="width:22px"></span>'}</button></li>`;
 export const link = ({ label, sub, value, act, lead = '', cls = '' }) => `<li><button class="row ${cls}" data-do="${act}">${lead}<span class="g"><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${value ? `<span class="v">${esc(value)}</span>` : ''}${ic('chev', 'chev')}</button></li>`;
 export const stepper = (label, act, { min = false, max = false } = {}) => `<span class="step" role="group" aria-label="${esc(label)}"><button data-do="${act}:-1" aria-label="Less, ${esc(label)}" ${min ? 'disabled' : ''}>${ic('minus')}</button><button data-do="${act}:1" aria-label="More, ${esc(label)}" ${max ? 'disabled' : ''}>${ic('plus')}</button></span>`;
+
+/* A planned session is a type (Strength, Intervals, Endurance, Mobility) and a focus, which tells two of the same type apart. */
+const TYPES = { Strength: 'Strength', 'VO2 max': 'Intervals', Endurance: 'Endurance', Mobility: 'Mobility', Rest: 'Rest' };
+export const typeOf = (s) => TYPES[s.kind] || 'Workout';
+const low = (t) => t[0].toLowerCase() + t.slice(1);
+/** "Pull and carry". Cardio takes it from the work itself: "1 min efforts", "Easy row". */
+export function focusOf(s) {
+  if (s.focus || s.status === 'rest') return s.focus || '';
+  if (s.name) { const t = s.name.replace(`${typeOf(s)}, `, ''); return t === typeOf(s) ? '' : t[0].toUpperCase() + t.slice(1); }
+  const x = (s.full || s.items).find((i) => i.iv || (i.ex && EX[i.ex].pattern === 'Cardio')); if (!x) return '';
+  if (x.iv) return `${x.iv[1] % 60 ? `${x.iv[1]} sec` : `${x.iv[1] / 60} min`} efforts`;
+  return (x.n ?? EX[x.ex].n) >= 40 ? `Long ${low(EX[x.ex].name)}` : EX[x.ex].name;
+}
+/** In one line: "Strength, pull and carry". */
+export const nameOf = (s) => s.name || [typeOf(s), low(focusOf(s) || ' ').trim()].filter(Boolean).join(', ');
 
 export const itemName = (it) => (it.r ? ROUTINES[it.r].name : EX[it.ex].name);
 /** A count with its unit. Races show as minutes and seconds. */

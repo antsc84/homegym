@@ -2,7 +2,7 @@
 import { scene, reel } from './looks.js';
 import { EX, HISTORY, RETESTS } from './data.js';
 import { S, slot, have } from './state.js';
-import { on, root, push, pop, refresh, sheet, closeSheet, menu, ask, toast, esc, link, menuButton, radio, itemName, target, minutes, plural } from './ui.js';
+import { on, root, push, pop, refresh, sheet, closeSheet, menu, ask, toast, esc, link, menuButton, radio, itemName, nameOf, target, minutes, plural } from './ui.js';
 import { shift, startAt } from './paths.js';
 import { dayStatus, dayScreen } from './today.js';
 import { FOCI, K, proposed } from './block.js';
@@ -22,19 +22,29 @@ const halve = (it) => (it.ex && !it.iv && EX[it.ex].unit !== 'min' ? { ...it, se
 const IV = (w) => (w <= 4 ? [10, 20, 100] : w <= 8 ? [8, 60, 60] : [4, 240, 180]);
 const clean = (it) => { const { got, next, why, last, light: l, ...x } = it; return x; };
 
+/* ---------- stepping through days, for the calendar line on Today ---------- */
+export const weekNo = (id) => (id[0] === 'w' && id.includes('-') ? +id.slice(1, id.indexOf('-')) : NOW);
+/** The day d days after this one, or null outside the plan. */
+export function dayAt(id, d) { const at = (weekNo(id) - 1) * 7 + IDS.indexOf(id.slice(-3)) + d; const n = Math.floor(at / 7) + 1; return n < 1 || n > lastWeek() ? null : weekOf(n)[at - (n - 1) * 7].id; }
+/** "18 Jan, week 9 of 12". Small phones leave out the total. */
+export function dateLine(id) { const n = weekNo(id); const { b, w } = where(n); const x = dt(n, IDS.indexOf(id.slice(-3))); return `${x.getUTCDate()} ${MON[x.getUTCMonth()].slice(0, 3)}, ${b === 2 ? 'block 2, ' : ''}week ${w}<span class="total"> of ${b === 1 ? S.nextFrom - 1 : 12}</span>${light(n) ? ', lighter' : ''}`; }
+export const dayName = (id) => DAYN[IDS.indexOf(id.slice(-3))];
+/** After a workout your levels move, so later weeks are worked out again. Weeks you changed yourself stay. */
+export const redoWeeks = () => { for (const n of Object.keys(S.weeks)) if (+n > NOW && !S.weeks[n].some((s) => s.edited || s.status === 'done')) delete S.weeks[n]; };
+
 /** Sessions for any week. Past weeks use sample results; future ones assume you hit every set. */
 export function weekOf(n) {
   if (n === NOW) return S.week; if (S.weeks[n]) return S.weeks[n];
-  const { b, w } = where(n); const lt = light(n); if (b === 2 && !S.next) { K.focus = S.year[1].focus; buildBlock(proposed(), S.nextFrom); } const base = b === 1 ? S.week : S.next.week; const done = n < NOW; const missed = { 2: 'fri', 3: 'tue' }[n];
+  const { b, w } = where(n); const lt = light(n); if (b === 2 && !S.next) { K.focus = S.year[1].focus; buildBlock(proposed(), S.nextFrom); } const base = b === 1 ? S.base : S.next.week; const done = n < NOW; const missed = { 2: 'fri', 3: 'tue' }[n];
   let ups = 0; for (let k = NOW + 1; k <= n; k += 1) if (!light(k)) ups += 1;
   return (S.weeks[n] = base.map((s, i) => {
-    const x = { id: `w${n}-${IDS[i]}`, name: s.name, kind: s.kind, dow: s.dow, day: `${DAYN[i]} ${dmy(dt(n, i))}`, far: true, bonus: s.status === 'optional', items: [] };
+    const x = { id: `w${n}-${IDS[i]}`, name: s.name, focus: s.focus, kind: s.kind, dow: s.dow, date: dt(n, i).getUTCDate(), day: `${DAYN[i]} ${dmy(dt(n, i))}`, far: true, bonus: s.status === 'optional', items: [] };
     x.items = s.items.map((it) => {
       if (it.r) return done ? { r: it.r, got: 1 } : { r: it.r }; let y = clean(it);
-      if (it.iv) y = { ...y, iv: IV(w) };
+      if (it.iv) y = { ...y, iv: it.short ? it.iv : IV(w) };
       else if (EX[it.ex].pattern === 'Cardio') y = { ...y, n: (it.n ?? EX[it.ex].n) + (it.ex === 'walk' ? 0 : Math.max(-10, (b === 1 ? n - NOW : w - 1) * 2)) };
       else if (done) { const h = (HISTORY[it.ex] || []).filter((q) => +q[0].slice(5) <= n).pop(); y = h ? { ...y, kg: h[1], n: h[2] } : { ...shift(y, n - NOW), sets: y.sets }; }
-      else { const l = S.level[it.ex]; const at = l ? { ...y, n: l.n, note: l.note, ...(l.kg ? { kg: l.kg } : {}) } : y; y = shift(at, b === 1 ? Math.max(0, ups - (s.status === 'done' ? 1 : 0)) : Math.max(0, w - 1 - Math.floor(w / 4))); y.sets = it.sets; }
+      else { const l = S.level[it.ex]; const at = l ? { ...y, n: l.n, note: l.note, ...(l.kg ? { kg: l.kg } : {}) } : y; y = shift(at, b === 1 ? Math.max(0, ups - (S.week[i].status === 'done' ? 1 : 0)) : Math.max(0, w - 1 - Math.floor(w / 4))); y.sets = it.sets; }
       if (lt) y = halve(y); if (done) y.got = y.iv ? 1 : Array(y.sets ?? 1).fill(y.n ?? EX[y.ex].n); return y;
     });
     x.status = s.status === 'rest' ? 'rest' : done ? (missed === IDS[i] ? 'missed' : 'done') : s.status === 'optional' ? 'optional' : 'upcoming'; if (x.status === 'done') x.took = minutes(x.items); if (x.status === 'missed') x.items.forEach((q) => { delete q.got; });
@@ -54,7 +64,7 @@ const label = (n) => { const { b, w } = where(n); return b === 1 ? `Week ${w}` :
 const about = (n) => { const l = weekOf(n); const real = l.filter((s) => !['rest', 'optional'].includes(s.status) && !s.bonus); const d = real.filter((s) => s.status === 'done').length; return [range(n), n <= NOW ? `${d} of ${real.length} done` : plural(real.length, 'session'), light(n) ? 'lighter' : '', tests(n) ? 'retests' : ''].filter(Boolean).join(', '); };
 const weekScreen = (first) => { let n = first; const scr = { title: '', large: true, get n() { return n; }, set n(v) { n = v; scr.title = label(v); },
   body: () => `<p class="lede">${range(n)}${n === NOW ? ', this week' : ''}</p>${light(n) ? '<p style="margin-top:10px">A lighter week. Half the sets, and nothing moves up.</p>' : ''}
-    <ul class="list" style="margin-top:12px">${weekOf(n).map((s) => (s.status === 'rest' ? `<li><div class="row"><span class="g"><span class="dim">${esc(s.name)}</span><span class="sub">${s.day}</span></span></div></li>` : link({ label: s.name, sub: dayStatus(s), act: `openDay:${s.id}` }))).join('')}</ul>
+    <ul class="list" style="margin-top:12px">${weekOf(n).map((s) => (s.status === 'rest' ? `<li><div class="row"><span class="g"><span class="dim">${esc(s.name)}</span><span class="sub">${s.day}</span></span></div></li>` : link({ label: nameOf(s), sub: dayStatus(s), act: `openDay:${s.id}` }))).join('')}</ul>
     ${n > NOW && tests(n) ? `<h3 class="sec">Retests this week</h3><ul class="list">${RETESTS.filter(([, id]) => !S.teen || id !== 'row2k').map(([a, id]) => link({ label: a, sub: 'On any fresh day', act: `test:${id}` })).join('')}</ul>` : ''}
     ${n > NOW ? '<p class="foot" style="margin-top:10px">Weights assume you hit every set. They wait for you if you do not.</p>' : ''}`,
   bar: () => `<div class="actions" style="margin:0"><button class="btn" data-do="wk:-1" ${n <= 1 ? 'disabled' : ''}>Earlier</button><button class="btn" data-do="wk:1" ${n >= lastWeek() ? 'disabled' : ''}>Later</button></div>` }; scr.title = label(n); return scr; };
@@ -75,11 +85,11 @@ on({
 /** Turns the chosen week into sessions. rows: [day, name, words, exercise ids]. */
 export function buildBlock(rows, from, focus) {
   const it = (id) => { const { hit, ...x } = startAt(id); return x; }; const R = (r) => ({ r }); const iv = (EX.rowint.eq.every((q) => S.kit[S.loc].includes(q)) ? 'rowint' : 'ropeint');
-  const week = rows.map(([d, a, , ids], i) => { const id = IDS[i]; const o = { id, name: a, dow: d, day: DAYN[i], status: 'upcoming', items: [] };
+  const week = rows.map(([d, a, , ids], i) => { const id = IDS[i]; const o = { id, dow: d, day: DAYN[i], status: 'upcoming', items: [] };
     if (a === 'Rest') return { ...o, name: 'Rest day', kind: 'Rest', status: 'rest' };
-    if (ids?.length) return { ...o, kind: 'Strength', items: [R('warmup'), ...ids.map(it), R(['mon', 'wed', 'fri'][i % 3])] };
-    if (/nterval/.test(a)) return { ...o, kind: 'VO2 max', items: [R('warmup'), { ex: iv, iv: [8, 60, 60] }] };
-    return { ...o, kind: 'Endurance', items: [{ ex: have('easyrow') ? 'easyrow' : 'walk', sets: 1, n: /^Long/.test(a) ? 40 : 25 }, R('thu')] }; });
+    if (ids?.length) { const f = a.slice(a.indexOf(', ') + 2); o.focus = f[0].toUpperCase() + f.slice(1); return { ...o, kind: 'Strength', items: [R('warmup'), ...ids.map(it), R(['mon', 'wed', 'fri'][i % 3])] }; }
+    if (/^Int/.test(a)) return { ...o, kind: 'VO2 max', items: [R('warmup'), /short/.test(a) ? { ex: iv, iv: [12, 30, 30], short: true } : { ex: iv, iv: [8, 60, 60] }] };
+    return { ...o, kind: 'Endurance', items: [{ ex: have('easyrow') ? 'easyrow' : 'walk', sets: 1, n: /long/.test(a) ? 40 : 25 }, R('thu')] }; });
   const redo = Math.min(from, S.nextFrom); for (const n of Object.keys(S.weeks)) if (+n >= redo) delete S.weeks[n]; /* earlier weeks keep their changes */ S.next = { week }; S.nextFrom = from; if (focus) S.year[1] = { focus, why: S.year[1].focus === focus ? S.year[1].why : 'Your choice' };
 }
 
@@ -109,7 +119,7 @@ root('plan', {
   title: 'Plan', large: true, actions: menuButton,
   body: () => `<p class="lede">${FOCI[S.year[0].focus][0]} block, week ${NOW} of ${S.nextFrom - 1}</p>${S.paused ? `<div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div><p class="foot">Paused. The weeks wait for you.</p>` : ''}
   <div class="block12" role="img" aria-label="Week ${NOW} of ${S.nextFrom - 1}. ${S.nextFrom > 8 ? 'Weeks 4 and 8 are' : 'Week 4 was'} lighter.">${Array.from({ length: S.nextFrom - 1 }, (_, i) => `<i class="${i < NOW ? 'on' : ''} ${light(i + 1) ? 'l' : ''}"></i>`).join('')}</div>
-  <h3 class="sec" style="margin-top:24px">This week</h3>${S.design === 'mix' ? reel(dayStatus) : `<ul class="list">${S.week.filter((s) => s.status !== 'rest').map((s) => link({ label: s.name, sub: dayStatus(s), act: `openDay:${s.id}` })).join('')}</ul>`}
+  <h3 class="sec" style="margin-top:24px">This week</h3>${S.design === 'mix' ? reel(dayStatus) : `<ul class="list">${S.week.filter((s) => s.status !== 'rest').map((s) => link({ label: nameOf(s), sub: dayStatus(s), act: `openDay:${s.id}` })).join('')}</ul>`}
   ${S.design === 'landscapes' ? `<h3 class="sec">The year ahead</h3><div class="scenes">${S.year.map((y, i) => scene({ img: ['wed', 'tue', 'mon', 'thu'][i], word: { balanced: 'Balanced', cardio: 'Cardio', strength: 'Strength', rotate: 'Rotating' }[y.focus] || 'Block', tag: i ? `From ${dmy(dt(yearWeek(i)))}` : `Now, until ${dmy(dt(S.nextFrom - 1, 6))}`, act: i === 0 ? 'weeks' : i === 1 ? 'newBlock' : `yearSet:${i}`, label: `${FOCI[y.focus][0]} block` })).join('')}</div>` : ''}
   <h3 class="sec">Coming up</h3><ul class="list">${link({ label: 'Next week', sub: about(NOW + 1), act: `week:${NOW + 1}` })}${link({ label: 'All weeks', sub: 'Look back, or further ahead', act: 'weeks' })}${link({ label: 'The year ahead', sub: `Next block: ${FOCI[S.year[1].focus][0].toLowerCase().replace('vo2', 'VO2')}`, act: 'year' })}${link({ label: S.paused ? 'Restart or change the plan' : 'Pause or change the plan', sub: 'Time off, or a new focus', act: 'planMenu' })}</ul>`,
 });

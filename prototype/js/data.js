@@ -193,16 +193,16 @@ export const ROUTINES = {
    Item: { r: routine } | { iv: [rounds, hard, easy], ex } | { ex, sets, n, kg, note, why, last, got, next } */
 const W = (r) => ({ r });
 export const WEEK = [
-  { id: 'mon', name: 'Strength A', kind: 'Strength', dow: 'Mon', day: 'Monday', date: 28, status: 'done', took: 52, items: [
+  { id: 'mon', focus: 'Squat and press', kind: 'Strength', dow: 'Mon', day: 'Monday', date: 28, status: 'done', took: 52, items: [
     { r: 'warmup', got: 1 },
     { ex: 'goblet', sets: 3, n: 10, kg: 20, got: [10, 10, 10], next: 'Ready for the next exercise' },
     { ex: 'press', sets: 3, n: 6, kg: 16, got: [6, 6, 5], next: 'Third miss at this level' },
     { ex: 'deadlift', sets: 3, n: 9, kg: 20, got: [9, 9, 9], next: 'Next time 10 reps' },
     { ex: 'emom', sets: 1, n: 10, kg: 20, note: '12 swings', got: [10], next: 'Next time 15 swings' },
     { r: 'mon', got: 1 }] },
-  { id: 'tue', name: 'Intervals', kind: 'VO2 max', dow: 'Tue', day: 'Tuesday', date: 29, status: 'missed', min: 23, items: [
+  { id: 'tue', kind: 'VO2 max', dow: 'Tue', day: 'Tuesday', date: 29, status: 'missed', min: 23, items: [
     W('warmup'), { ex: 'rowint', iv: [8, 60, 60] }] },
-  { id: 'wed', name: 'Strength B', kind: 'Strength', dow: 'Wed', day: 'Wednesday', date: 30, status: 'today', min: 55, items: [
+  { id: 'wed', focus: 'Pull and carry', kind: 'Strength', dow: 'Wed', day: 'Wednesday', date: 30, status: 'today', min: 55, items: [
     W('warmup'),
     { ex: 'hang', sets: 3, n: 45, why: 'Best so far is 40', last: '40, 34, 30 sec' },
     { ex: 'scap', sets: 3, n: 9, why: 'One more rep', last: '8, 8, 8' },
@@ -212,11 +212,11 @@ export const WEEK = [
     { ex: 'swing', sets: 5, n: 15, kg: 20, why: 'Repeat, last time was a grind', last: '20 kg, 15 reps, 5 sets' },
     { ex: 'carry', sets: 3, n: 40, kg: 20, why: '10 metres further', last: '20 kg, 30 m, 3 sets' },
     W('wed')] },
-  { id: 'thu', name: 'Easy cardio and mobility', kind: 'Endurance', dow: 'Thu', day: 'Thursday', date: 31, status: 'upcoming', min: 37, items: [
+  { id: 'thu', kind: 'Endurance', dow: 'Thu', day: 'Thursday', date: 31, status: 'upcoming', min: 37, items: [
     W('warmup'), { ex: 'easyrow', sets: 1, n: 20, note: 'Or air bike, walk, jog' }, W('thu')] },
-  { id: 'fri', name: 'Strength C', kind: 'Strength', dow: 'Fri', day: 'Friday', date: 1, month: 'January', status: 'upcoming', min: 40, items: [
+  { id: 'fri', focus: 'Kettlebell complex', kind: 'Strength', dow: 'Fri', day: 'Friday', date: 1, month: 'January', status: 'upcoming', min: 40, items: [
     W('warmup'), { ex: 'complex', sets: 1, n: 5, kg: 16, why: 'One more round', last: '16 kg, 4 rounds' }, { ex: 'cossack', sets: 2, n: 5, note: 'To a box', why: 'Next level', last: '5, 5, holding support' }, W('fri')] },
-  { id: 'sat', name: 'Mobility flow and walk', kind: 'Mobility', dow: 'Sat', day: 'Saturday', date: 2, month: 'January', status: 'optional', min: 47, items: [
+  { id: 'sat', focus: 'Flow and walk', kind: 'Mobility', dow: 'Sat', day: 'Saturday', date: 2, month: 'January', status: 'optional', min: 47, items: [
     W('sat'), { ex: 'walk', sets: 1, n: 30 }] },
   { id: 'sun', name: 'Rest day', kind: 'Rest', dow: 'Sun', day: 'Sunday', date: 3, month: 'January', status: 'rest', items: [] },
 ];

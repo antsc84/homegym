@@ -12,16 +12,17 @@ export const FOCI = {
   rotate: ['Rotating focus', 'Four weeks each: strength, VO2 max, then endurance.'],
 };
 export const K = { focus: 'balanced', days: 5, min: 45, week: null };
-const A = ['Strength A', 'Squat, press, deadlift, swings']; const B = ['Strength B', 'Pull-ups, row, swings, carry']; const C = ['Strength C', 'Kettlebell complex, Cossack squat']; const F = ['Strength, whole body', 'Every pattern in one session'];
-const I = ['Intervals', 'The one hard cardio day']; const I2 = ['Short intervals', 'A second, shorter hard day']; const E = ['Easy cardio and mobility', 'Builds endurance without tiring you']; const L = ['Long easy cardio', 'Most of your endurance minutes'];
+/* Type first, then what makes this one different. */
+const A = ['Strength, squat and press', 'Squat, press and row']; const B = ['Strength, hinge and pull', 'Deadlift, pull-ups, press, carry']; const C = ['Strength, single leg and hinge', 'Split squat, deadlift, press']; const D = ['Strength, press and pull', 'Press, row and carry']; const F = ['Strength, whole body, squat first', 'Every pattern in one session']; const G = ['Strength, whole body, hinge first', 'Every pattern, led by the deadlift'];
+const I = ['Intervals', 'The one hard cardio day']; const I2 = ['Intervals, short', 'A second, shorter hard day']; const E = ['Endurance, easy', 'Builds endurance without tiring you']; const L = ['Endurance, long', 'Most of your endurance minutes'];
 /** One template per focus and number of days. No hard intervals the day before heavy lower-body work. */
 const PLANS = {
-  balanced: { 3: { Mon: F, Wed: [I[0], 'Hard cardio, then easy minutes to finish'], Fri: F }, 4: { Mon: A, Tue: E, Thu: B, Fri: I }, 5: { Mon: A, Tue: I, Wed: B, Thu: E, Fri: C }, 6: { Mon: A, Tue: I, Wed: B, Thu: E, Fri: C, Sat: L } },
-  strength: { 3: { Mon: A, Wed: B, Fri: [C[0], `${C[1]}, short intervals to finish`] }, 4: { Mon: A, Tue: B, Thu: C, Fri: I }, 5: { Mon: A, Tue: B, Wed: E, Thu: ['Strength C', 'Heavier squat and hinge'], Fri: ['Strength D', 'Press, pull and carry'] }, 6: { Mon: A, Tue: B, Wed: E, Thu: ['Strength C', 'Heavier squat and hinge'], Fri: ['Strength D', 'Press, pull and carry'], Sat: I } },
-  cardio: { 3: { Mon: F, Wed: I, Fri: L }, 4: { Mon: F, Tue: I, Thu: F, Sat: L }, 5: { Mon: F, Tue: I, Wed: E, Thu: ['Strength, whole body', 'Keeps what you have built'], Fri: I2 }, 6: { Mon: F, Tue: I, Wed: E, Thu: ['Strength, whole body', 'Keeps what you have built'], Fri: I2, Sat: L } },
+  balanced: { 3: { Mon: F, Wed: [I[0], 'Hard cardio, then easy minutes to finish'], Fri: G }, 4: { Mon: A, Tue: E, Thu: B, Fri: I }, 5: { Mon: A, Tue: I, Wed: B, Thu: E, Fri: C }, 6: { Mon: A, Tue: I, Wed: B, Thu: E, Fri: C, Sat: L } },
+  strength: { 3: { Mon: A, Wed: B, Fri: [C[0], `${C[1]}, short intervals to finish`] }, 4: { Mon: A, Tue: B, Thu: C, Fri: I }, 5: { Mon: A, Tue: B, Wed: E, Thu: C, Fri: D }, 6: { Mon: A, Tue: B, Wed: E, Thu: C, Fri: D, Sat: I } },
+  cardio: { 3: { Mon: F, Wed: I, Fri: L }, 4: { Mon: F, Tue: I, Thu: G, Sat: L }, 5: { Mon: F, Tue: I, Wed: E, Thu: G, Fri: I2 }, 6: { Mon: F, Tue: I, Wed: E, Thu: G, Fri: I2, Sat: L } },
 };
 PLANS.rotate = PLANS.strength;
-const KIND = { 'Strength A': 'a', 'Strength B': 'b', 'Strength C': 'c', 'Strength D': 'd', 'Strength, whole body': 'whole' };
+const KIND = { [A[0]]: 'a', [B[0]]: 'b', [C[0]]: 'c', [D[0]]: 'd', [F[0]]: 'whole', [G[0]]: 'whole2' };
 /** Real exercises for a strength day, from the equipment given. Fewer when sessions are short. */
 const fill = (name, kit, taken, easy) => { const n = { 20: 2, 30: 3, 45: 5, 60: 6 }[K.min]; const ids = choose(DAYS[KIND[name]].slice(0, Math.max(n, 2)), kit, { taken, easy }); taken.push(...ids.filter((id) => !EX[id].main)); return ids; };
 const words = (ids) => ids.map((id) => EX[id].name).join(', ');
@@ -46,7 +47,7 @@ const second = { title: 'Your week', large: true,
 on({
   newBlock: () => { K.focus = S.year[1].focus; reset(); push(first); }, kFocus: (v) => { K.focus = v; reset(); refresh(); }, kNext: () => push(second), kDays: (v) => { K.days = +v; reset(); refresh(); }, kMin: (v) => { K.min = +v; reset(); refresh(); },
   kAgain: (i) => { K.week[i] = row(K.week[i][0], K.week[i][1], '', S.kit[S.loc], []); refresh(); }, kAll: () => { reset(); refresh(); toast('Main lifts stay, smaller ones changed'); },
-  kDay: (i) => menu(FULL[K.week[i][0]], [...(KIND[K.week[i][1]] ? [['Change the smaller exercises', `kAgain:${i}`, '', 'Main lifts stay']] : []), ...[A, B, C, F, I, E, L, ['Rest', '']].map(([a, b]) => [a, `kSet:${i}:${a}:${b}`, '', KIND[a] ? 'Built from your equipment' : b])]), kSet: (i, a, b) => { K.week[i] = row(K.week[i][0], a, b, S.kit[S.loc], []); refresh(); },
+  kDay: (i) => menu(FULL[K.week[i][0]], [...(KIND[K.week[i][1]] ? [['Change the smaller exercises', `kAgain:${i}`, '', 'Main lifts stay']] : []), ...[A, B, C, D, F, G, I, I2, E, L, ['Rest', '']].map(([a, b]) => [a, `kSet:${i}:${a}:${b}`, '', KIND[a] ? 'Built from your equipment' : b])]), kSet: (i, a, b) => { K.week[i] = row(K.week[i][0], a, b, S.kit[S.loc], []); refresh(); },
   kStart: () => ask('When should it start?', 'Finishing the current block first gives you a full set of retests to compare.', [['After this block, 15 February', 'kGo:13', 'main'], ['This Monday, 4 January', 'kGo:7'], ['Cancel', null]]),
   kGo: (n) => { buildBlock(K.week, +n, K.focus); popToRoot(); showTab('plan'); toast(`Next block starts ${blockStart(+n)}`); },
 });
