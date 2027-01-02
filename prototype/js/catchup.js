@@ -17,15 +17,17 @@ function open() {
   return { late, days, sure, pool: [...days.filter(planned), ...late] };
 }
 function worth(plan, { days, sure }) {
-  const has = new Set(sure); let v = 0; const on5 = (i) => { const d = S.week[i]; return d && (d.id in plan ? slot(plan[d.id] || '') : d.status === 'done' || planned(d) ? d : null); };
+  let v = 0; const on5 = (i) => { const d = S.week[i]; return d && (d.id in plan ? slot(plan[d.id] || '') : d.status === 'done' || planned(d) ? d : null); };
+  const list = days.map((d) => plan[d.id] && slot(plan[d.id])); const has = new Set([...sure, ...list.filter((s) => s && !s.late).map((s) => s.kind)]); const lifts = [...sure, ...list.map((s) => s?.kind)].filter((k) => k === 'Strength').length; for (const k of has) v += WORTH[k] || 0;
+  const alone = (i) => clash(on5(i - 1), on5(i)) < 2 && clash(on5(i), i === 6 ? S.base[0] : on5(i + 1)) < 2; // no strength the day before or after
   days.forEach((d, n) => {
-    const s = plan[d.id] && slot(plan[d.id]); if (!s) return; const fresh = WORTH[s.kind] && !has.has(s.kind); has.add(s.kind);
-    v += (fresh ? WORTH[s.kind] : 0) + (s.late ? (fresh ? 0 : -3) - 0.05 * n - 0.01 * at(s.id) : 5) - (s.late || s.id === d.id ? 0 : 2.5) - ({ rest: 1, optional: 0.5 }[d.status] || 0);
+    const s = list[n]; if (!s) return; const fresh = WORTH[s.kind] && !has.has(s.kind); has.add(s.kind); const second = s.kind === 'Strength' && lifts === 2 && alone(at(d.id));
+    v += (fresh ? WORTH[s.kind] : 0) + (s.late ? (fresh ? 0 : second ? 4 : -3) - 0.05 * n - 0.01 * at(s.id) - (s.focus && s.focus === S.base[0].focus ? 0.1 : 0) : 5) - (s.late || s.id === d.id ? 0 : 2.5) - ({ rest: 1, optional: 0.5 }[d.status] || 0);
   });
   for (let i = at(days[0].id); i <= 7; i += 1) v -= i === 7 ? clash(on5(6), S.base[0]) / 2 : clash(on5(i - 1), on5(i));
   return v;
 }
-/** Tries every way to place them: one each of strength, intervals and endurance first, then what was planned, moving as little as it can. */
+/** Tries every way to place them: one each of strength, intervals and endurance first, then what was planned, then a second strength workout if that leaves a day between it and the next one. It moves as little as it can. */
 function suggest(c) {
   let best = null; let top = -Infinity; const plan = {};
   const go = (i) => { if (i === c.days.length) { const v = worth(plan, c); if (v > top) { top = v; best = { ...plan }; } return; } const id = c.days[i].id; for (const s of [null, ...c.pool]) { if (s && Object.values(plan).includes(s.id)) continue; plan[id] = s ? s.id : null; go(i + 1); delete plan[id]; } };
@@ -36,8 +38,9 @@ const moves = () => Object.entries(C.plan).some(([d, id]) => (id ? id !== d : pl
 const names = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]);
 function why() {
   const list = C.days.map((d) => C.plan[d.id] && slot(C.plan[d.id])); const kinds = new Set([...C.sure, ...list.filter(Boolean).map((s) => s.kind)]); const got = KINDS.filter((k) => kinds.has(k)).map((k) => typeOf({ kind: k }).toLowerCase()); const hard = list.filter((s) => s && clash(s, { kind: 'Strength' })).length;
+  const lifts = [...C.sure, ...list.filter(Boolean).map((s) => s.kind)].filter((k) => k === 'Strength').length; const more = lifts === 2 && list.some((s) => s?.late && s.kind === 'Strength') ? ' There is room for a second strength workout.' : '';
   const apart = hard > 1 && !list.some((s, i) => i && clash(list[i - 1], s)); const t = names(got) || ''; if (got.length === 3 && !moves()) return 'This week already covers strength, intervals and endurance, so nothing needs to move.';
-  return `${got.length === 3 ? 'Strength, intervals and endurance each get a day this week.' : got.length ? `This week gets ${t}.` : 'Nothing is planned.'}${apart ? ' No two hard days in a row.' : ''}`;
+  return `${got.length === 3 ? 'Strength, intervals and endurance each get a day this week.' : got.length ? `This week gets ${t}.` : 'Nothing is planned.'}${more}${apart ? ' No two hard days in a row.' : ''}`;
 }
 const dayLead = (d) => `<span class="dow">${d.dow}</span>`;
 const blank = (d) => (d.status === 'optional' ? nameOf(d) : 'Rest');
