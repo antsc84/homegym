@@ -51,8 +51,10 @@ export const setSkin = (id, x) => { skin = x || null; app.dataset.design = id; }
 
 const headOf = (s) => `${skin.head(s)}<div class="side">${(s.id === 'today' && skin.actions || s.actions)()}</div>`;
 /** For the swiping on Today, which changes the day without redrawing the screen. */
-export const todayBody = () => roots.today.body();
-export const todayHead = (el) => { $('.nav', el).innerHTML = headOf(stacks.today[0]); };
+export function todayHead(el) {
+  const t = document.createElement('template'); t.innerHTML = headOf(stacks.today[0]); const nav = $('.nav', el);
+  [...t.content.children].forEach((n, i) => { if (nav.children[i].outerHTML !== n.outerHTML) nav.children[i].replaceWith(n); }); // what has not changed stays put
+}
 export const onToday = () => tab === 'today' && stacks.today.length === 1;
 
 /** A screen is { title, group, large, actions, body(), bar() }. */

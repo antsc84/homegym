@@ -2,7 +2,7 @@
 import { scene, reel } from './looks.js';
 import { EX, HISTORY, RETESTS } from './data.js';
 import { S, slot, have } from './state.js';
-import { on, root, push, pop, refresh, sheet, closeSheet, menu, ask, toast, esc, link, menuButton, radio, itemName, nameOf, target, minutes, plural } from './ui.js';
+import { on, root, push, pop, refresh, sheet, closeSheet, menu, ask, toast, esc, link, menuButton, radio, itemName, nameOf, typeOf, target, minutes, plural } from './ui.js';
 import { shift, startAt } from './paths.js';
 import { dayStatus, dayScreen } from './today.js';
 import { FOCI, K, proposed } from './block.js';
@@ -17,15 +17,16 @@ const where = (n) => (n >= S.nextFrom ? { b: 2, w: n - S.nextFrom + 1 } : { b: 1
 const light = (n) => { const { b, w } = where(n); return b === 1 ? [4, 8].includes(w) : w % 4 === 0; };
 const tests = (n) => [8, 12].includes(where(n).w);
 export const weekDays = () => S.week.filter((s) => !['rest', 'optional'].includes(s.status)).length;
-const lastWeek = () => S.nextFrom + 11;
+export const lastWeek = () => S.nextFrom + 11;
 const halve = (it) => (it.ex && !it.iv && EX[it.ex].unit !== 'min' ? { ...it, sets: Math.max(1, Math.ceil((it.sets ?? EX[it.ex].sets) / 2)), light: true } : it.iv ? { ...it, iv: [Math.ceil(it.iv[0] / 2), it.iv[1], it.iv[2]] } : it);
 const IV = (w) => (w <= 4 ? [10, 20, 100] : w <= 8 ? [8, 60, 60] : [4, 240, 180]);
 const clean = (it) => { const { got, next, why, last, light: l, ...x } = it; return x; };
 
 /* ---------- stepping through days, for the calendar line on Today ---------- */
 export const weekNo = (id) => (id[0] === 'w' && id.includes('-') ? +id.slice(1, id.indexOf('-')) : NOW);
-/** The day d days after this one, or null outside the plan. */
-export function dayAt(id, d) { const at = (weekNo(id) - 1) * 7 + IDS.indexOf(id.slice(-3)) + d; const n = Math.floor(at / 7) + 1; return n < 1 || n > lastWeek() ? null : weekOf(n)[at - (n - 1) * 7].id; }
+/** Days are counted from the Monday of week 1, starting at 0. */
+export const dayNo = (id) => (weekNo(id) - 1) * 7 + IDS.indexOf(id.slice(-3));
+export const idAt = (i) => { const n = Math.floor(i / 7) + 1; return `${n === NOW ? '' : `w${n}-`}${IDS[i % 7]}`; };
 /** "18 Jan, week 9 of 12". Small phones leave out the total. */
 export function dateLine(id) { const n = weekNo(id); const { b, w } = where(n); const x = dt(n, IDS.indexOf(id.slice(-3))); return `${x.getUTCDate()} ${MON[x.getUTCMonth()].slice(0, 3)}, ${b === 2 ? 'block 2, ' : ''}week ${w}<span class="total"> of ${b === 1 ? S.nextFrom - 1 : 12}</span>${light(n) ? ', lighter' : ''}`; }
 export const dayName = (id) => DAYN[IDS.indexOf(id.slice(-3))];
@@ -56,11 +57,18 @@ export function stats() {
   const wk = Array.from({ length: NOW }, (_, i) => weekOf(i + 1)); const all = wk.flat(); const done = all.filter((s) => s.status === 'done');
   const one = (it) => (it.ex && Array.isArray(it.got) && it.ex === 'emom' ? (parseInt(it.note, 10) || 0) * it.got[0] : it.ex && Array.isArray(it.got) && EX[it.ex].unit === 'reps' ? it.got.reduce((x, y) => x + y, 0) * (EX[it.ex].side ? 2 : 1) : 0); const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
   const reps = (s) => (s.status === 'done' ? sum(s.items, one) : 0); const kilos = (s) => (s.status === 'done' ? sum(s.items, (it) => one(it) * (it.kg || 0)) : 0);
-  const today = (NOW - 1) * 7 + S.week.findIndex((s) => s.id === S.today);
-  return { hours: (sum(done, (s) => s.took) / 60).toFixed(1), reps: sum(done, reps), heavy: Math.max(...done.flatMap((s) => s.items.map((it) => it.kg || 0))), vol: wk.slice(0, -1).map((w) => sum(w, kilos)), days: wk[NOW - 2].map((s) => [s.dow, reps(s)]),
-    grid: all.slice(today - 29, today + 1).map((s, i) => (s.status === 'done' ? 'done' : i === 29 ? 'now' : s.status === 'missed' ? 'missed' : '')) };
+  return { hours: (sum(done, (s) => s.took) / 60).toFixed(1), reps: sum(done, reps), heavy: Math.max(...done.flatMap((s) => s.items.map((it) => it.kg || 0))), vol: wk.slice(0, -1).map((w) => sum(w, kilos)), days: wk[NOW - 2].map((s) => [s.dow, reps(s)]) };
 }
 const label = (n) => { const { b, w } = where(n); return b === 1 ? `Week ${w}` : `Block 2, week ${w}`; };
+/** The last six weeks day by day, and how often each day of the week gets done. Days that were optional and not done are not counted against you. */
+export function pattern() {
+  const from = Math.max(1, NOW - 5); const weeks = Array.from({ length: NOW - from + 1 }, (_, i) => weekOf(from + i));
+  const cell = (s) => (s.status === 'done' ? 'done' : s.status === 'missed' && !s.moved ? 'missed' : s.id === S.today ? 'now' : s.status === 'rest' ? 'rest' : '');
+  const days = IDS.map((_, i) => { const l = weeks.map((w) => cell(w[i])); const s = S.week[i]; const done = l.filter((x) => x === 'done').length; return { day: DAYN[i], type: typeOf(s), name: s.status === 'rest' ? s.name : s.kind === 'Strength' ? nameOf(s) : typeOf(s), done, of: done + l.filter((x) => x === 'missed').length }; });
+  const worst = days.filter((d) => d.of - d.done > 1).sort((a, b) => (b.of - b.done) / b.of - (a.of - a.done) / a.of)[0];
+  return { rows: weeks.map((w, i) => [`${dt(from + i).getUTCDate()} ${MON[dt(from + i).getUTCMonth()].slice(0, 3)}`, w.map(cell)]), days, done: days.reduce((a, d) => a + d.done, 0), missed: days.reduce((a, d) => a + d.of - d.done, 0),
+    note: worst ? `You miss ${worst.day} ${worst.type.toLowerCase()} most: ${worst.of - worst.done} of ${worst.of}.` : 'No day stands out as one you miss.' };
+}
 const about = (n) => { const l = weekOf(n); const real = l.filter((s) => !['rest', 'optional'].includes(s.status) && !s.bonus); const d = real.filter((s) => s.status === 'done').length; return [range(n), n <= NOW ? `${d} of ${real.length} done` : plural(real.length, 'session'), light(n) ? 'lighter' : '', tests(n) ? 'retests' : ''].filter(Boolean).join(', '); };
 const weekScreen = (first) => { let n = first; const scr = { title: '', large: true, get n() { return n; }, set n(v) { n = v; scr.title = label(v); },
   body: () => `<p class="lede">${range(n)}${n === NOW ? ', this week' : ''}</p>${light(n) ? '<p style="margin-top:10px">A lighter week. Half the sets, and nothing moves up.</p>' : ''}

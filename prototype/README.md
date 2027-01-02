@@ -10,7 +10,7 @@ Open `index.html` through any local web server (the drawings are loaded with `fe
 ## Design concepts
 The strip at the top switches between six designs of the same app. It is only for comparing and is not part of the app. `#mix`, `#cards`, `#landscapes`, `#studio`, `#charcoal` and `#current` open one directly.
 
-- **Combined (opens first):** the parts picked from the other designs. The capsule calendar line from Studio blue, a landscape for each workout, cards that open in place (one at a time), three floating tabs and a round + button from Soft cards, and the totals from Charcoal under the workout on Today. Swipe the workout to change the day, or the calendar line to change the week, as far as the end of the next block. "Today" in the header, or the Today tab, comes back. Tap the workout to open it: the exercises and Start are there, not on Today. In Plan, this week is a sideways row of landscapes that starts at today.
+- **Combined (opens first):** the parts picked from the other designs. The capsule calendar line from Studio blue, a landscape for each workout, cards that open in place (one at a time), three floating tabs and a round + button from Soft cards, and the totals from Charcoal under the workout on Today. Swipe the workout to change the day, or the calendar line to change the week, as far as the end of the next block. A new week opens at its Monday, and coming back to this week opens today. Done days are solid black (white in dark mode), today is blue, and the day on screen is solid blue. The last six weeks show as a grid, a row for each week and a column for each day, with a sentence about the day missed most. "Today" in the header, or the Today tab, comes back. Tap the workout to open it: the exercises and Start are there, not on Today. In Plan, this week is a sideways row of landscapes that starts at today.
 - **Soft cards:** white cards on grey, the chosen day as a raised card. Cards open in place.
 - **Landscapes:** a scene for each kind of session, with the kind as a large word.
 - **Studio blue:** silhouettes, capsule days, a sideways row of exercises.
@@ -44,7 +44,7 @@ These describe the plain design. The Combined design keeps the same flow and cha
 - `js/paths.js`: what each exercise leads to, and the 3, 6 and 12 month estimate
 - `js/progress.js`: Progress, next steps, being stuck, retests
 - `js/plan.js`: any week, the year ahead, pausing, shorter sessions
-- `js/pager.js`: swiping between days and weeks on Today (Combined design)
+- `js/pager.js`: swiping between days and weeks on Today (Combined design). Both are native scrollers that snap, so the phone does the moving
 - `js/ui.js`: navigation, sheets, pop-ups, shared parts
 - `js/today.js`, `workout.js`, `build.js`, `gear.js`, `library.js`, `block.js`, `setup.js`: the screens
 - `drawings/`: 16 from the current app, plus `goblet-squat`, `kettlebell-swing` and `suspension-row`, which are new and waiting for approval

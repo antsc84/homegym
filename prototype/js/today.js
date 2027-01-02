@@ -6,7 +6,7 @@ import { startAt } from './paths.js';
 import { startWorkout } from './workout.js';
 import { LOOK } from './looks.js';
 import { weekOf, weekNo } from './plan.js';
-import { goTo } from './pager.js';
+import { goTo, ready } from './pager.js';
 
 const isDone = (s) => s.status === 'done';
 const when = (s) => (s.moved ? S.week.find((x) => x.id === s.moved) : s);
@@ -48,20 +48,22 @@ const MARK = { done: ic('check'), missed: '<i></i>', skipped: '', upcoming: '<b>
 /** Seven days. list is any week; sel is the day to mark, if it is in this one. */
 export const strip = (list = S.week, sel = S.sel) => `<div class="week" role="tablist" aria-label="${list === S.week ? 'This week' : `Week of ${list[0].day}`}">${list.map((s) => {
   const words = s.moved ? 'moved' : { today: 'today', rest: 'rest day' }[s.status] || s.status;
-  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" aria-selected="${sel === s.id}" aria-label="${s.day}${s.far ? '' : ` ${s.date}`}, ${esc(nameOf(s))}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status]}</span></button>`;
+  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" data-st="${s.status}" aria-selected="${sel === s.id}" aria-label="${s.day}${s.far ? '' : ` ${s.date}`}, ${esc(nameOf(s))}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status]}</span></button>`;
 }).join('')}</div>`;
 
 root('today', {
-  title: 'Today', large: true,
+  title: 'Today', large: true, after: (el) => ready(el),
   actions: () => `<button class="ib" data-do="addMenu" aria-label="New workout">${ic('plus')}</button>${menuButton()}`,
   body() {
     if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
-    const s = slot(S.sel); const here = S.week.filter((x) => x.moved === s.id); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
-    const note = s.id === S.today ? notes(missed) : ''; const also = `${here.map((x) => `<h3 class="sec">Also on ${s.day}</h3><ul class="list">${link({ label: nameOf(x), sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${s.id === S.today ? extras() : ''}`;
+    const s = slot(S.sel); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
+    const note = s.id === S.today || S.design === 'mix' ? notes(missed) : ''; const also = alsoOn(s.id);
     const look = LOOK[S.design]; if (look) return look.today(s, helpers(s, note, also));
     return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, note)}${also}`;
   },
 });
+/** Sessions moved to a day, and anything extra done on it. */
+export const alsoOn = (id) => `${S.week.filter((x) => x.moved === id).map((x) => `<h3 class="sec">Also on ${slot(id).day}</h3><ul class="list">${link({ label: nameOf(x), sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${id === S.today ? extras() : ''}`;
 const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
 /** Only there when something needs you. */
 const backupRow = () => (S.backup > 30 ? `<ul class="list notes">${link({ label: 'Back up your data', sub: `Last copy ${S.backup} days ago`, act: 'backup' })}</ul>` : '');

@@ -170,11 +170,17 @@ h3.block5 { margin-bottom: 12px; }
 .stat .sub { display: block; line-height: 1.2; }
 .tile .duo .sub { display: inline-flex; align-items: center; gap: 2px; }
 .tile .duo svg { width: 16px; height: 16px; }
-.grid30 { display: grid !important; grid-template-columns: repeat(10, 1fr); gap: 7px 6px; margin-top: 14px; }
-.grid30 i { height: 15px; border-radius: 8px; background: var(--fill); }
-.grid30 .done { background: var(--label); }
-.grid30 .missed { background: none; border: 2px solid var(--label2); }
-.grid30 .now { background: none; border: 2.5px solid var(--accent-text); }
+.grid7 { display: grid !important; grid-template-columns: auto repeat(7, 1fr); gap: 7px 6px; align-items: center; margin: 12px 0; }
+.grid7 i { height: 18px; border-radius: 9px; background: var(--fill); }
+.grid7 .done { background: var(--label); }
+.grid7 .missed { background: none; border: 2px solid var(--label2); }
+.grid7 .now { background: var(--accent); }
+.grid7 .rest { height: 4px; width: 4px; justify-self: center; }
+.grid7 :is(.dow, .wk) { font-size: 12px; color: var(--label2); line-height: 1.2; }
+.grid7 .dow { text-align: center; }
+.grid7 .wk { padding-right: 6px; white-space: nowrap; }
+.grid7 .wk.on { color: var(--label); font-weight: 600; }
+.tile .say { display: block; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
 .two .tile { display: flex; flex-direction: column; }
 .fig5 { font-size: var(--t-1); font-weight: 600; letter-spacing: -.02em; line-height: 1.15; margin: 8px 0 12px; }
@@ -196,6 +202,13 @@ h3.block5 { margin-bottom: 12px; }
 /* ---------- 5. combined ---------- */
 [data-design="mix"] .week button { background: var(--tile); box-shadow: var(--lift); }
 [data-design="mix"] .week .n { background: light-dark(#eef0f4, #333337); }
+/* done is solid, today is blue, and the day you are looking at is solid blue */
+[data-design="mix"] .week [data-st="done"] { background: var(--label); --label2: var(--bg); --accent-text: var(--bg); }
+[data-design="mix"] .week [data-st="done"] .d { color: var(--bg); }
+[data-design="mix"] .week [data-st="done"] .n { background: light-dark(rgb(255 255 255 / .2), rgb(0 0 0 / .1)); color: var(--bg); }
+[data-design="mix"] .week .today { background: color-mix(in srgb, var(--accent) 16%, var(--tile)); --label2: var(--label); --accent-text: light-dark(#0058c4, #6db1ff); }
+[data-design="mix"] .week .today .d { color: var(--accent-text); font-weight: 600; }
+[data-design="mix"] .week .today .n { background: var(--accent); color: #fff; }
 [data-design="mix"] .week [aria-selected="true"] { background: var(--accent); box-shadow: 0 6px 16px light-dark(rgb(0 90 200 / .28), transparent); }
 [data-design="mix"] .week [aria-selected="true"] .d { color: #fff; }
 [data-design="mix"] .week [aria-selected="true"] .n { background: #fff; color: #000; }
@@ -203,16 +216,24 @@ h3.block5 { margin-bottom: 12px; }
 .scene.home { width: 100%; height: clamp(190px, calc(62svh - 232px), 330px); background-position: center 66%; }
 .glass.go { pointer-events: none; }
 .glass.go svg { width: 20px; height: 20px; stroke-width: 2.4; }
-/* swiping: a little of the next day shows at each edge */
-.swiper { margin: 0 calc(-1 * var(--m)); overflow: hidden; overflow: clip; -webkit-user-select: none; user-select: none; }
-.slides { --gap: 10px; --at: calc(100% - 2 * var(--m)); display: flex; gap: var(--gap); transform: translateX(calc(var(--m) - var(--at) - var(--gap) + var(--dx, 0px))); }
-.swiper, .swiper * { touch-action: pan-y; }
-.page { flex: 0 0 var(--at); min-width: 0; display: flex; }
-.glide > .slides { transition: transform .3s var(--ease); }
-.swiper.weeks { margin-top: -4px; }
-.swiper.weeks .slides { --gap: calc(2 * var(--m)); }
-.swiper.weeks .week { flex: 1; min-width: 0; margin: 10px -6px 18px; }
-.swiper.day { margin-bottom: 16px; }
+/* swiping: a little of the next day shows at each edge. The phone does the scrolling, so nothing here follows the finger. */
+.swiper { --gap: 10px; display: flex; gap: var(--gap); margin: 0 calc(-1 * var(--m)); padding: 0 var(--m); overflow: auto hidden; scroll-snap-type: x mandatory; scroll-padding-inline: var(--m); overscroll-behavior-x: contain; scrollbar-width: none; -webkit-user-select: none; user-select: none; }
+.swiper::-webkit-scrollbar { display: none; }
+.page { position: relative; flex: 0 0 100%; min-width: 0; display: flex; scroll-snap-align: start; scroll-snap-stop: always; }
+.page.ghost { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.page > .page > *, .page > * { flex: 1; min-width: 0; }
+.swiper.weeks { --gap: calc(2 * var(--m)); margin-top: -4px; }
+.swiper.weeks .week { margin: 10px -6px 18px; }
+.swiper.day { margin-bottom: 10px; }
+.swiper :is(.tag, .glass) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(28 34 44 / .66); } /* no blur on what moves */
+[data-design="mix"] .week :is(button, .n, .d) { transition: background-color .18s, color .18s; }
+/* the missed notice belongs to today. It folds away, so your numbers glide up instead of jumping */
+.tuck { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s var(--ease), opacity .2s; }
+.tuck > div { min-height: 0; overflow: hidden; }
+.tuck .notes { margin: 6px 0 0; }
+.tuck.shut { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .28s var(--ease), opacity .2s, visibility 0s .28s; }
+.own .nav .side .pill { animation: appear .2s ease-out; }
+@keyframes appear { from { opacity: 0; } }
 .own .nav .foot { white-space: nowrap; }
 .narrow .nav .total, :is(.xl, .narrow) .lead .rest { display: none; }
 .own .nav .side .pill { font-size: min(var(--t-sub), 20px); white-space: nowrap; background: var(--tile); box-shadow: var(--lift); color: var(--accent-text); font-weight: 500; margin-right: 6px; padding: 5px 16px; }

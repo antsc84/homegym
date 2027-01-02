@@ -1,4 +1,4 @@
-import { boot, showTab, loadArt, run, closeSheet, closeFull, popToRoot, refresh, on, setSkin, sheet, radio, seg, ic, esc, $ } from './ui.js';
+import { boot, showTab, loadArt, run, closeSheet, closeFull, popToRoot, onToday, refresh, on, setSkin, sheet, radio, seg, ic, esc, $ } from './ui.js';
 import { LOOKS, LOOK } from './looks.js';
 import { S } from './state.js';
 import './paths.js'; import './today.js'; import './progress.js'; import './plan.js'; import './workout.js'; import './library.js'; import './build.js'; import './gear.js'; import './block.js'; import './setup.js';
@@ -29,5 +29,5 @@ on({
 let saved = null; try { saved = localStorage.getItem(KEY); } catch { /* start with the first one */ }
 const named = location.hash.slice(1); wear(LOOKS.some((x) => x[0] === named) ? named : saved);
 tour(location.hash.slice(1));
-loadArt().then(refresh); // the screens work without the drawings, so do not wait for them
+loadArt().then(() => { if (!onToday() || !$('#tab-today .swiper') || $('.full, .sheet')) refresh(); }); // the screens work without the drawings, so do not wait for them. Today has none, and a redraw would interrupt a swipe
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (LOOKS.some((x) => x[0] === h)) { tour('today'); wear(h); } else tour(h); });

@@ -3,7 +3,7 @@ import { EX, HISTORY, ROUTINES, eqText, restOf } from './data.js';
 import { S } from './state.js';
 import { $, $$, on, sheet, esc, fig, ic, link, mmss, menuButton, minutes, itemName, nameOf, typeOf, focusOf, parts, plural, sections, sessionHead, target } from './ui.js';
 import { poseOf, studio } from './poses.js';
-import { stats, NOW, dateLine, dayName } from './plan.js';
+import { stats, pattern, NOW, dateLine, dayName } from './plan.js';
 import { dayPager, weekPager } from './pager.js';
 import { doseText, lineOf } from './today.js';
 
@@ -86,14 +86,17 @@ function trend(v) {
   const W = 160; const H = 58; const lo = Math.min(...v) * 0.75; const hi = Math.max(...v); const p = v.map((n, i) => [(i / (v.length - 1)) * W, 4 + (1 - (n - lo) / (hi - lo)) * (H - 14)]);
   return `<svg class="trend" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M${p.map((q) => q.map((n) => n.toFixed(1)).join()).join('L')}V${H}H0z"/><path class="line" vector-effect="non-scaling-stroke" d="M${p.map((q) => q.map((n) => n.toFixed(1)).join()).join('L')}"/></svg>`;
 }
+/** A row for each week and a column for each day, so a day you often miss shows as a column. */
+const weekGrid = (p) => `<span class="grid7 num" aria-hidden="true"><span></span>${p.days.map((d) => `<span class="dow">${d.day[0]}</span>`).join('')}${p.rows.map(([l, c], i) => `<span class="wk ${i === p.rows.length - 1 ? 'on' : ''}">${l}</span>${c.map((x) => `<i class="${x}"></i>`).join('')}`).join('')}</span>`;
 /** The numbers for the block. It is on Today in Charcoal and in Combined. */
 export function overview() {
-  const t = stats(); const top = Math.max(...t.days.map((d) => d[1]), 1); const n = (x) => t.grid.filter((y) => y === x).length; const up = Math.round((t.vol.at(-1) / t.vol[0] - 1) * 100);
+  const t = stats(); const p = pattern(); const top = Math.max(...t.days.map((d) => d[1]), 1); const up = Math.round((t.vol.at(-1) / t.vol[0] - 1) * 100);
   return `<h3 class="sec block5">This block so far</h3><div class="three">${[['clock', t.hours, 'hours'], ['progress', k(t.reps), 'reps'], ['library', t.heavy, 'kg, heaviest']].map(([i, v, l]) => `<div class="tile stat">${ic(i)}<b class="num">${v}</b><span class="sub">${l}</span></div>`).join('')}</div>
-    <button class="tile" data-do="weeks"><span class="duo"><span class="sub">Last 30 days</span><span class="sub num">${n('done')} done, ${n('missed')} missed ${ic('chev')}</span></span><span class="grid30" aria-hidden="true">${t.grid.map((x) => `<i class="${x}"></i>`).join('')}</span></button>
+    <button class="tile" data-do="pattern"><span class="duo"><span class="sub">Last ${p.rows.length} weeks</span><span class="sub num">${p.done} done, ${p.missed} missed ${ic('chev')}</span></span>${weekGrid(p)}<span class="sub say">${p.note}</span></button>
     <div class="two"><button class="tile" data-do="volume"><span class="b">Weight lifted</span><span class="sub">${up > 0 ? `Up ${up}% this block` : `Week ${NOW - 1}`}</span><span class="fig5 num">${k(t.vol.at(-1))} <small>kg</small></span><span class="ends"><span>Week 1</span><span>Week ${NOW - 1}</span></span>${trend(t.vol)}</button>
     <button class="tile" data-do="week:${NOW - 1}"><span class="b">Last week</span><span class="sub">Reps each day</span><span class="fig5 num">${t.days.reduce((a, d) => a + d[1], 0)} <small>reps</small></span><span class="bars">${t.days.map(([d, v]) => `<span><span class="num">${v || ''}</span><i style="height:${v ? Math.max(6, Math.round((v / top) * 44)) : 2}px" class="${v ? '' : 'zero'}"></i><span>${d[0]}</span></span>`).join('')}</span></button></div>`;
 }
+on({ pattern: () => { const p = pattern(); sheet({ title: `Last ${p.rows.length} weeks`, body: () => `<ul class="list">${p.days.filter((d) => d.of).map((d) => `<li><div class="row"><span class="g">${d.day}<span class="sub">${esc(d.name)}</span></span><span class="v num">${d.done === d.of ? `All ${d.of} done` : `${d.done} of ${d.of} done`}</span></div></li>`).join('')}</ul><p class="gf">${p.note} Days still to come are not counted.</p>` }); } });
 on({ volume: () => { const t = stats(); sheet({ title: 'Weight lifted', body: () => `<ul class="list">${t.vol.map((v, i) => `<li><div class="row"><span class="g">Week ${i + 1}${i === 3 ? '<span class="sub">Easier week</span>' : ''}</span><span class="v num">${v.toLocaleString('en-AU')} kg</span></div></li>`).join('')}</ul><p class="gf">Every rep times its weight, added up.</p>` }); } });
 const tileHead = (s, h) => `<div class="tile lead5"><p class="sub">${brief(h, s)}</p>${sessionHead(nameOf(s), `dayMenu:${s.id}`)}${S.week.includes(s) ? `<p class="sub dim2">Balanced block, week ${NOW} of 12</p>` : ''}<div class="pills">${pill('clock', `${mins(s)} min`)}${s.id === S.today && h.home ? `<button class="pill" data-do="openDay:${s.id}">${ic('library')}<span class="num">${howMany(s)}</span>${ic('chev')}</button>` : pill('library', howMany(s))}</div>${startBtn(h.button(s), h.button(s)[2] ? play : '')}</div>`;
 const charcoal = {
@@ -122,7 +125,7 @@ const mix = {
   actions: () => `${S.sel === S.today || S.paused ? '' : `<button class="pill" data-do="pickDay:${S.today}">Today</button>`}${menuButton()}`,
   day: (s, h) => `<h2 class="sr">${esc(nameOf(s))}</h2>${scene({ img: pic(s), word: typeOf(s), name: focusOf(s), tag: state(s, h), more: `dayMenu:${s.id}`, cls: 'short' })}<div class="gap"></div>${h.notes}${cardList(s)}`,
   bar: (s, h) => { const [label, act, cls] = h.button(s); return `<button class="btn ${cls}" data-do="${act}">${label}</button>`; },
-  today: (s, h) => `<button class="sr" data-do="hopWeek:-7">Week before</button><button class="sr" data-do="hopWeek:7">Week after</button>${weekPager(s)}${dayPager(s, (x) => dayCard(x, h))}<div data-below>${h.notes}${h.after}${overview()}</div>`,
+  today: (s, h) => `<button class="sr" data-do="hopWeek:-1">Week before</button><button class="sr" data-do="hopWeek:1">Week after</button>${weekPager()}${dayPager((x) => dayCard(x, h))}${h.notes ? `<div class="tuck ${s.id === S.today ? '' : 'shut'}" data-notes><div>${h.notes}</div></div>` : ''}<div data-also>${h.after}</div>${overview()}`,
 };
 /** This week as scenes, for Plan. Opens at today. */
 export const reel = (status) => `<div class="reel" data-reel>${S.week.map((s) => `<div ${s.id === S.today ? 'data-now' : ''}>${scene({ img: pic(s), word: typeOf(s), name: isRest(s) ? s.day : focusOf(s), tag: isRest(s) ? 'Nothing planned' : short(status(s)), act: isRest(s) ? '' : `openDay:${s.id}`, label: `${nameOf(s)}, ${status(s)}` })}</div>`).join('')}</div>`;
