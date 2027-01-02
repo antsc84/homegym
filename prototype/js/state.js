@@ -3,10 +3,13 @@ import { WEEK, TODAY, EX, LOCATIONS, BELLS, BALANCE, KB_SIZES } from './data.js'
 export const S = {
   week: structuredClone(WEEK), /* the plan without one-off changes, for later weeks */ base: structuredClone(WEEK), sel: TODAY, today: TODAY,
   loc: 'Home', kit: structuredClone(LOCATIONS), bells: { ...BELLS },
-  never: new Set(), always: {}, saved: [], extra: [], made: null, level: {}, miss: { press: 3 }, hush: new Set(), weeks: {}, next: null, nextFrom: 13, paused: false, sound: true, auto: true, backup: 12, teen: false, active: null, balance: structuredClone(BALANCE), look: 'auto', design: 'mix', open: new Set(), text: 'auto',
+  never: new Set(), always: {}, /* workouts and plans you made */ saved: [], plans: [], /* a workout you are looking at, not on any day */ view: null, extra: [], /* a second workout on a day, moved there */ loose: [], made: null, level: {}, miss: { press: 3 }, hush: new Set(), weeks: {}, next: null, nextFrom: 13, paused: false, sound: true, auto: true, backup: 12, teen: false, active: null, balance: structuredClone(BALANCE), look: 'auto', design: 'mix', open: new Set(), text: 'auto',
 };
 /** Any session by id: this week, another week, one you made, or one you did as an extra. */
-export const slot = (id) => S.week.find((s) => s.id === id) || S.extra.find((s) => s.id === id) || (id === 'made' ? S.made : null) || Object.values(S.weeks).flat().find((s) => s.id === id);
+export const loose = (day) => (day ? S.loose.filter((s) => s.at === day) : S.loose);
+/** This week's sessions in order, second ones after the day's own. */
+export const thisWeek = () => S.week.flatMap((s) => [s, ...loose(s.id)]);
+export const slot = (id) => S.week.find((s) => s.id === id) || S.loose.find((s) => s.id === id) || S.extra.find((s) => s.id === id) || (id === 'made' ? S.made : id === 'lib' ? S.view : null) || Object.values(S.weeks).flat().find((s) => s.id === id);
 export const have = (id, kit = S.kit[S.loc]) => EX[id].eq.every((e) => e.split('|').some((x) => kit.includes(x)));
 /** Swap options: the closest movement first, then the same pattern. Only what the equipment allows. */
 export function options(id, inSession = []) {

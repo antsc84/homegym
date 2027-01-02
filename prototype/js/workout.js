@@ -230,9 +230,9 @@ function run2() {
   if (any) {
     if (!s) { const d = slot(S.today); s = { id: `x${S.extra.length}`, name: W.name, day: d.day, dow: d.dow, extra: true, kind: kindOf(W.items), items: [] }; S.extra.push(s); }
     s.items = W.items.filter((it) => it.r || it.iv || it.logged.length || !it.done).map((it) => { const keep = structuredClone(it); delete keep.steps; const hit = it.logged.length >= it.sets && it.logged.every((v) => v >= it.n) && !it.grind; const nt = it.logged.length && !EX[it.ex].race ? nextText(it) : ''; return { ...keep, got: it.logged.length ? it.logged : it.done && !it.skipped ? 1 : (it.r || it.iv) ? undefined : [0], next: nt ? (hit ? (nt.startsWith('ready') ? 'Ready for the next exercise' : `Next time ${nt}`) : 'Repeat next time') : '' }; });
-    s.status = 'done'; s.moved = null; s.doneOn = 'today'; s.took = W.took;
+    s.status = 'done'; s.moved = null; s.doneOn = 'today'; s.took = W.took; if (s.at) { s.at = S.today; s.day = slot(S.today).day; }
     const b = S.balance.find(([n]) => n === s.kind); if (b) { b[1] = Math.min(b[2], b[1] + 1); if (b[2] > 1) b[3] = `${b[1]} of ${b[2]} ${b[0] === 'Mobility' ? 'finishers' : 'sessions'}`; else b[3] = 'Done'; }
   }
   if (planned) S.sel = s.id in { mon: 1, tue: 1, wed: 1, thu: 1, fri: 1, sat: 1, sun: 1 } ? s.id : S.sel; else if (any) S.sel = S.today; if (any) redoWeeks(); S.active = null; W = null; closeFull();
 }
-const kindOf = (l) => (l.some((x) => x.iv) ? 'VO2 max' : l.some((x) => x.ex && EX[x.ex].pattern !== 'Cardio') ? 'Strength' : l.some((x) => x.ex) ? 'Endurance' : 'Mobility');
+export const kindOf = (l) => (l.some((x) => x.iv) ? 'VO2 max' : l.some((x) => x.ex && EX[x.ex].pattern !== 'Cardio') ? 'Strength' : l.some((x) => x.ex) ? 'Endurance' : 'Mobility');

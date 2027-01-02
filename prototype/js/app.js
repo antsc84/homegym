@@ -1,7 +1,7 @@
 import { boot, showTab, loadArt, run, closeSheet, closeFull, popToRoot, onToday, refresh, on, setSkin, sheet, radio, seg, ic, esc, $ } from './ui.js';
 import { LOOKS, LOOK } from './looks.js';
 import { S } from './state.js';
-import './paths.js'; import './today.js'; import './progress.js'; import './plan.js'; import './workout.js'; import './library.js'; import './build.js'; import './gear.js'; import './block.js'; import './setup.js';
+import './paths.js'; import './today.js'; import './progress.js'; import './plan.js'; import './workout.js'; import './library.js'; import './build.js'; import './gear.js'; import './block.js'; import './setup.js'; import './plans.js';
 
 /** Opens one of the review screens directly. */
 const TOUR = {

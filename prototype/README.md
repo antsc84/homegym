@@ -35,6 +35,10 @@ These describe the plain design. The Combined design keeps the same flow and cha
 
 **Workout flow.** Warm-ups, stretches and strength holds run and move on by themselves, with 5 to 10 seconds to get ready. Reps are always logged by hand. Timers wait while a menu is open. It can be turned off.
 
+**Missed workouts.** Tapping the missed notice on Today asks one thing: what to do with today's workout. It can move to the first free day, to a day you choose, or be left out this week. The make-up takes today's place, and the day it was missed stays marked as missed. It can be undone until it is done. Moving or skipping the missed workout itself is in the "..." on its own day.
+
+**Plan tab.** Two views. *Plans*: the plan you are on, what comes next, plans of your own, and ten library plans, each filled from the equipment you own, with every day open to change before you use it. A plan starts after the current block or next Monday. *Workouts*: build your own, have one made, the ones you saved, and ready-made ones. Any workout can be started now, put on a day this week, or added to a plan of your own.
+
 **Navigation.** Three tabs: Today, Plan, Progress. One menu in the same corner of each tab opens as a full screen and holds exercises, equipment, goals, sounds, appearance and backup. The + on Today is for extra sessions. The "..." button only changes what is on screen. Detail slides in from the right, and swiping from the left edge goes back. Picking and swapping happen in sheets. Workout and first-time setup are full screen. Questions are centred pop-ups that all match.
 
 ## Files
@@ -43,7 +47,9 @@ These describe the plain design. The Combined design keeps the same flow and cha
 - `js/pick.js`: chooses exercises from the ticked equipment. Main lifts stay the same, smaller ones change
 - `js/paths.js`: what each exercise leads to, and the 3, 6 and 12 month estimate
 - `js/progress.js`: Progress, next steps, being stuck, retests
-- `js/plan.js`: any week, the year ahead, pausing, shorter sessions
+- `js/plan.js`: any week, the year ahead, pausing, shorter sessions, and turning a chosen plan into a block
+- `js/plans.js`: the Plan tab: your plan, the plan library, your own plans, your workouts and ready-made ones
+- `js/makeup.js`: doing a missed workout on another day, and putting a workout on a day
 - `js/pager.js`: swiping between days and weeks on Today (Combined design). Both are native scrollers that snap, so the phone does the moving
 - `js/ui.js`: navigation, sheets, pop-ups, shared parts
 - `js/today.js`, `workout.js`, `build.js`, `gear.js`, `library.js`, `block.js`, `setup.js`: the screens

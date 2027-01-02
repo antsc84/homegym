@@ -59,7 +59,7 @@ export const onToday = () => tab === 'today' && stacks.today.length === 1;
 
 /** A screen is { title, group, large, actions, body(), bar() }. */
 function draw(s, el) {
-  const keep = $('.body', el)?.scrollTop || 0; const side = s.el ? $('.chips', el)?.scrollLeft : 0; const reel = $('[data-reel]', el)?.scrollLeft;
+  const keep = $('.body', el)?.scrollTop || 0; const side = s.el ? $('.chips', el)?.scrollLeft : 0;
   const focus = el.contains(document.activeElement) ? document.activeElement?.dataset?.do : null;
   const bar = s.bar?.() || ''; const own = s.isRoot && skin;
   el.className = `screen ${s.isRoot ? 'root' : ''} ${own ? 'own' : ''} ${s.group ? 'group' : ''} ${keep > 36 ? 'scrolled' : ''}`;
@@ -67,7 +67,6 @@ function draw(s, el) {
     <div class="t ${s.always ? 'always' : ''}" ${s.large ? 'aria-hidden="true"' : ''}>${esc(s.title)}</div><div class="side" style="justify-content:flex-end">${s.actions?.() || ''}</div></header>
     <div class="body">${s.large ? `<h1 class="large">${esc(s.title)}</h1>` : ''}${s.body()}</div>${bar ? `<div class="bar">${bar}</div>` : ''}`;
   const b = $('.body', el); b.scrollTop = keep; if (side) $('.chips', el).scrollLeft = side;
-  const r = $('[data-reel]', el); if (r) requestAnimationFrame(() => { r.scrollLeft = reel ?? Math.max(0, $('[data-now]', r).offsetLeft - r.firstElementChild.offsetLeft - 44); });
   b.addEventListener('scroll', () => { el.classList.toggle('scrolled', b.scrollTop > 36); more(el); }, { passive: true });
   if (focus) $$('[data-do]', el).find((x) => x.dataset.do === focus)?.focus({ preventScroll: true });
   s.el = el; s.after?.(el); if (el.isConnected) more(el); else requestAnimationFrame(() => more(el));

@@ -1,23 +1,27 @@
 // Today, the shared day view, and swapping.
 import { EX, eqText, ROUTINES } from './data.js';
-import { S, slot, options } from './state.js';
+import { S, slot, loose, options } from './state.js';
 import { $, on, run, root, push, pop, refresh, showTab, sheet, closeSheet, menu, ask, toast, esc, ic, fig, link, menuButton, sessionHead, sections, radio, seg, itemName, nameOf, typeOf, onToday, target, minutes, plural, mmss } from './ui.js';
 import { startAt } from './paths.js';
 import { startWorkout } from './workout.js';
 import { LOOK } from './looks.js';
 import { weekOf, weekNo } from './plan.js';
 import { goTo, ready } from './pager.js';
+import { canUndo, undoNote, daysLeft, dayNote } from './makeup.js';
 
 const isDone = (s) => s.status === 'done';
 const when = (s) => (s.moved ? S.week.find((x) => x.id === s.moved) : s);
 export const dayStatus = (s) => {
-  const min = `about ${minutes(s.items)} min${s.full ? ', shortened' : ''}`; const d = when(s);
-  if (s.status === 'done') return `Done ${s.doneOn || s.day}, ${s.took} min`;
+  const min = `about ${minutes(s.items)} min${s.full ? ', shortened' : ''}`; const d = when(s); const why = s.makes ? `, makes up ${s.makes}` : s.from ? `, moved from ${s.from}` : '';
+  if (s.status === 'done') return `Done ${s.doneOn || s.day}, ${s.took} min${why}`; if (s.made) return `Missed ${s.day}, ${madeText(s)}`;
   if (s.moved) return `Moved to ${d.day}, ${min}`;
-  return { missed: `Missed ${s.day}, ${min}`, today: `Today, ${min}`, upcoming: `${s.day}, ${min}`, optional: `${s.day}, optional, ${min}`, skipped: `Skipped ${s.day}`, rest: s.day }[s.status];
+  return { missed: `Missed ${s.day}, ${min}`, today: `Today, ${min}${why}`, upcoming: `${s.day}, ${min}${why}`, optional: `${s.day}, optional, ${min}`, skipped: `Skipped ${s.day}`, rest: s.day }[s.status];
 };
 
-const canTrim = (s) => !isDone(s) && S.active !== s.id && !s.far && minutes(s.full || s.items) > 20;
+/** What became of a missed workout you are making up. */
+export const madeText = ({ made }) => { const d = (made.at || made.id) === S.today ? 'today' : made.day; return made.status === 'done' ? `made up ${made.doneOn || d}` : d === 'today' ? 'doing it today' : `set for ${d}`; };
+
+const canTrim = (s) => !s.made && !isDone(s) && S.active !== s.id && !s.far && minutes(s.full || s.items) > 20;
 /** One layout for every day: name and menu on one line, status, a full-width button, then the list. */
 export function dayView(s, notes = '') {
   if (s.status === 'rest' && !LOOK[S.design]) return `<h2 class="title">Rest day</h2><p class="lede">${s.day}. Nothing planned.</p>`;
@@ -30,8 +34,9 @@ export function dayView(s, notes = '') {
 /** The main button for a day: words, action and weight. */
 function button(s) {
   const active = S.active === s.id;
+  if (s.made) return [`Go to ${(s.made.at || s.made.id) === S.today ? 'today' : s.made.day}`, s.made.at ? `openDay:${s.made.id}` : `pickDay:${s.made.id}`, '']; if (s.status === 'missed') return ['Do it today', `makeUp:${s.id}`, 'main'];
   return isDone(s) ? ['Edit results', `editDone:${s.id}`, ''] : active ? ['Continue', `start:${s.id}`, 'main']
-    : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, s.status === 'missed' ? 'main' : ''];
+    : s.status === 'today' ? ['Start', `start:${s.id}`, 'main'] : ['Do it today', `start:${s.id}`, ''];
 }
 /** What a design concept needs to lay out a day. */
 const helpers = (s, notes, after = '') => ({ status: dayStatus, button, notes, after, strip: strip(slot(S.sel)?.far ? weekOf(weekNo(S.sel)) : S.week), row: (it, i) => dayRow(s, it, i) });
@@ -48,7 +53,7 @@ const MARK = { done: ic('check'), missed: '<i></i>', skipped: '', upcoming: '<b>
 /** Seven days. list is any week; sel is the day to mark, if it is in this one. */
 export const strip = (list = S.week, sel = S.sel) => `<div class="week" role="tablist" aria-label="${list === S.week ? 'This week' : `Week of ${list[0].day}`}">${list.map((s) => {
   const words = s.moved ? 'moved' : { today: 'today', rest: 'rest day' }[s.status] || s.status;
-  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" data-st="${s.status}" aria-selected="${sel === s.id}" aria-label="${s.day}${s.far ? '' : ` ${s.date}`}, ${esc(nameOf(s))}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status]}</span></button>`;
+  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" data-st="${s.status}" aria-selected="${sel === s.id}" aria-label="${s.day}${s.far ? '' : ` ${s.date}`}, ${esc(nameOf(s))}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status === 'skipped' && s.was === 'missed' ? 'missed' : s.status]}${loose(s.id).filter((x) => x.status !== 'optional').map((x) => MARK[x.status]).join('')}</span></button>`;
 }).join('')}</div>`;
 
 root('today', {
@@ -56,18 +61,18 @@ root('today', {
   actions: () => `<button class="ib" data-do="addMenu" aria-label="New workout">${ic('plus')}</button>${menuButton()}`,
   body() {
     if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as missed.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
-    const s = slot(S.sel); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && x.id !== s.id);
+    const s = slot(S.sel); const missed = S.week.filter((x) => x.status === 'missed' && !x.moved && !x.made && x.id !== s.id);
     const note = s.id === S.today || S.design === 'mix' ? notes(missed) : ''; const also = alsoOn(s.id);
     const look = LOOK[S.design]; if (look) return look.today(s, helpers(s, note, also));
     return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, note)}${also}`;
   },
 });
 /** Sessions moved to a day, and anything extra done on it. */
-export const alsoOn = (id) => `${S.week.filter((x) => x.moved === id).map((x) => `<h3 class="sec">Also on ${slot(id).day}</h3><ul class="list">${link({ label: nameOf(x), sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${id === S.today ? extras() : ''}`;
+export const alsoOn = (id) => `${S.week.filter((x) => x.moved === id).map((x) => `<h3 class="sec">Also on ${slot(id).day}</h3><ul class="list">${link({ label: nameOf(x), sub: `Moved from ${x.day}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })}</ul>`).join('')}${loose(id).length ? `<h3 class="sec">Also ${id === S.today ? 'today' : `on ${slot(id).day}`}</h3><ul class="list">${loose(id).map((x) => link({ label: nameOf(x), sub: x.status === 'optional' ? `Optional, about ${minutes(x.items)} min` : x.status === 'done' ? `Done, ${x.took} min` : `${x.makes ? `Makes up ${x.makes}` : `Moved from ${x.from}`}, about ${minutes(x.items)} min`, act: `openDay:${x.id}` })).join('')}</ul>` : ''}${id === S.today ? extras() : ''}`;
 const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
 /** Only there when something needs you. */
 const backupRow = () => (S.backup > 30 ? `<ul class="list notes">${link({ label: 'Back up your data', sub: `Last copy ${S.backup} days ago`, act: 'backup' })}</ul>` : '');
-const notes = (missed) => { const l = missed.map((x) => link({ lead: '<i class="ring"></i>', label: `${typeOf(x)}, missed ${x.day}`, sub: 'Do it, move it or skip it', act: `pickDay:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
+const notes = (missed) => { const l = missed.map((x) => link({ lead: '<i class="ring"></i>', label: `${typeOf(x)}, missed ${x.day}`, sub: 'Do it today instead', act: `makeUp:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
 
 export const dayScreen = (id) => ({ title: nameOf(slot(id)), body: () => dayView(slot(id)), bar: () => LOOK[S.design]?.bar?.(slot(id), helpers(slot(id), '')) });
 on({
@@ -81,14 +86,15 @@ on({
     const s = slot(id); const done = isDone(s);
     menu(nameOf(s), [
       ...(canTrim(s) ? [s.full ? ['Change the length', `trim:${id}`, '', `Now about ${minutes(s.items)} min`] : ['Short on time?', `trim:${id}`, '', 'Pick a shorter version']] : []),
-      ...(done || s.far ? [] : [['Move to another day', `moveDay:${id}`], [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
+      ...((s.makes || s.put) && canUndo(s) ? [[s.makes ? 'Undo the swap' : 'Take it off this day', 'undoMake', '', undoNote()]] : []),
+      ...(done || s.far || s.made || s.makes || s.at ? [] : [['Move to another day', `moveDay:${id}`], [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
       ['Edit a copy', `buildFrom:${id}`, '', 'Opens in the workout builder'],
     ]);
   },
   skipDay(id) { const s = slot(id); if (s.status === 'skipped') { s.status = s.was; toast('Back in the plan'); } else { s.was = s.status; s.status = 'skipped'; s.moved = null; toast('Skipped. The plan carries on.'); } refresh(); },
   moveDay(id) {
-    const s = slot(id); const from = S.week.findIndex((x) => x.id === S.today);
-    sheet({ title: `Move ${nameOf(s)}`, body: () => `<ul class="list">${S.week.slice(from).filter((d) => d.id !== id).map((d) => link({ label: d.id === S.today ? `Today, ${d.day}` : d.day, sub: d.status === 'rest' ? 'Rest day' : `Also has ${nameOf(d)}`, act: `moveTo:${id}:${d.id}` })).join('')}</ul><p class="gf">Your levels carry over whichever day you do it.</p>` });
+    const s = slot(id); const go = s.status === 'missed' ? 'makeUp' : 'moveTo';
+    sheet({ title: `Move ${nameOf(s)}`, body: () => `<ul class="list">${daysLeft().filter((d) => d.id !== id).map((d) => link({ label: d.id === S.today ? `Today, ${d.day}` : d.day, sub: go === 'makeUp' && ['today', 'upcoming'].includes(d.status) ? `Has ${nameOf(d)}` : dayNote(d, minutes(s.items)), act: `${go}:${id}:${d.id}` })).join('')}</ul><p class="gf">Your levels carry over whichever day you do it.</p>` });
   },
   moveTo(id, to) { closeSheet(); slot(id).moved = to; toast(`Moved to ${slot(to).day}`); refresh(); },
   editDone: (id) => editDone(slot(id)),

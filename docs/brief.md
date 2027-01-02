@@ -45,7 +45,7 @@ Most sources are store listings, vendor help pages and review blogs, so treat op
 3. Hit every set: move up one step. Miss, or call it a grind: repeat. It never steps back by itself.
 4. Lighter weeks: half the sets, no progression.
 5. A swap keeps each exercise's own history.
-6. Missed sessions can be done today, moved or skipped, without guilt.
+6. Missed sessions can be done today, moved or skipped, without guilt. The original day stays marked as missed. Doing it today takes the place of today's workout, which then moves to another day or is left out that week. One tap on the notice opens that choice.
 7. Guided player for anything timed.
 8. Works offline. Your data is yours: free export and import.
 9. Anything destructive needs a typed confirmation.
@@ -64,6 +64,8 @@ Most sources are store listings, vendor help pages and review blogs, so treat op
 **Swap.** Same pattern first, filtered to equipment owned. "This session" or "From now on". Can mark "never show me this".
 
 **Build your own.** Start blank, from a template or from a past session. Blocks: warm-up, sets, superset, circuit, EMOM, intervals, steady cardio, mobility, cooldown. Every block follows the progression rules.
+
+**Plan tab.** The current plan and block, a library of plans, plans of your own (from an empty week, a copy of the current plan, or a library plan), and workouts: your own, saved and ready-made.
 
 **Plan builder.** Choose a focus, days a week and minutes a session. It proposes a week, explains why in one line per day, and everything is editable.
 

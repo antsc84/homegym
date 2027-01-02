@@ -7,6 +7,7 @@ import { startAt } from './paths.js';
 import { choose, remember, cardio, DAYS, shortUpper } from './pick.js';
 import { startWorkout } from './workout.js';
 import { cardList } from './looks.js';
+import { showWorkouts } from './plans.js';
 
 const T = {
   warmup: ['Warm-up', 'Six moves, 7 minutes'], sets: ['Sets', 'One exercise at a time, with rest'], superset: ['Superset', 'Two exercises back to back'], circuit: ['Circuit', 'Three or more, round after round'],
@@ -30,25 +31,29 @@ const total = () => B.blocks.reduce((a, b) => a + blockMin(b), 0);
 const about = (b) => ({ superset: `${plural(b.rounds, 'round')}, ${b.rest} sec rest`, circuit: `${plural(b.rounds, 'round')}, ${b.rest} sec rest`, emom: `${b.min} minutes`, sets: `${b.rest} sec rest` }[b.type] || `About ${blockMin(b)} min`);
 const oneTarget = (b, x) => (perRound(b) || b.type === 'emom' ? target({ ...x, sets: 1 }) : target(x));
 
-const builder = () => ({ title: 'New workout', group: true, always: true,
-  actions: () => `<button class="ib" data-do="bSave" ${B.blocks.length ? '' : 'disabled'}>Save</button>`,
+const builder = () => ({ title: typeof B.to === 'number' ? 'Edit workout' : B.to && !B.to.keep ? 'Edit this day' : 'New workout', group: true, always: true,
+  actions: () => `${B.to?.label ? '' : `<button class="ib" data-do="bSave" ${B.blocks.length ? '' : 'disabled'}>Save</button>`}`,
   body: () => `<div style="padding:0 16px"><label class="sr" for="bname">Workout name</label><input class="field" id="bname" value="${esc(B.name)}" placeholder="Name"><p class="dim">${B.blocks.length ? `About ${total()} min` : 'Add a block to start'}</p></div>
     ${B.blocks.map((b, i) => `<div style="display:flex;align-items:center;margin:22px 4px 6px 16px"><div style="flex:1"><h3 class="b">${T[b.type][0]}</h3><p class="sub num">${about(b)}</p></div><button class="ib" data-do="bMenu:${i}" aria-label="More for ${T[b.type][0]}">${ic('more')}</button></div>
       <ul class="list">${b.items.map((x, j) => (x.r ? link({ label: itemName(x), sub: target(x), act: `bItem:${i}:${j}` }) : link({ label: itemName(x), sub: oneTarget(b, x), act: `bItem:${i}:${j}` }))).join('')}
       ${['sets', 'superset', 'circuit', 'emom'].includes(b.type) ? `<li><button class="row act" data-do="bAdd:${i}"><span class="g">Add exercise</span></button></li>` : ''}</ul>`).join('')}
     <ul class="list" style="margin-top:26px"><li><button class="row act" data-do="bBlock"><span class="g">Add block</span></button></li></ul>`,
-  bar: () => `<button class="btn main" data-do="bStart" ${B.blocks.some((b) => b.items.length) ? '' : 'disabled'}>Start workout</button>` });
+  bar: () => `<button class="btn main" data-do="${B.to?.label ? 'bSave' : 'bStart'}" ${B.blocks.some((b) => b.items.length) ? '' : 'disabled'}>${B.to?.label || 'Start workout'}</button>` });
 document.addEventListener('input', (e) => { if (e.target.id === 'bname') B.name = e.target.value; });
 
-export function openBuilder(name, blocks) { B = { name, blocks }; push(builder()); }
+/** to: where Save puts it. Nothing for a new one, a number to change one of yours, or { label, keep, done } for a day in a plan. */
+export function openBuilder(name, blocks, to) { B = { name, blocks, to }; push(builder()); }
+/** Adds to your workouts. Two never share a name, so one cannot replace another. */
+export function keepWorkout(w) { const has = (n) => S.saved.some((x) => x.name === n); let name = w.name; for (let i = 2; has(name); i += 1) name = `${w.name} ${i}`; w.name = name; S.saved.push(w); return S.saved.length - 1; }
 export function addToWorkout(id) { const p = EX[id].pattern; openBuilder('My workout', [p === 'Mobility' ? { type: 'mobility', items: [{ r: 'fri' }] } : p === 'Cardio' ? (EX[id].sub === 'VO2 max' ? mk.intervals(id) : mk.steady(id)) : mk.sets([it(id)])]); }
-const fromItems = (items) => { const out = []; for (const x of items) { const c = structuredClone(x); ['got', 'next', 'why', 'last'].forEach((k) => delete c[k]); if (c.r) out.push({ type: c.r === 'warmup' ? 'warmup' : 'mobility', items: [c] }); else if (c.iv) out.push({ type: 'intervals', items: [c] }); else if (EX[c.ex].pattern === 'Cardio') out.push({ type: 'steady', items: [c] }); else { const l = out[out.length - 1]; if (l?.type === 'sets') l.items.push(c); else out.push(mk.sets([c])); } } return out; };
+/** Blocks as one list of exercises, ready to do. */
+export const flat = (blocks) => blocks.flatMap((b) => b.items.map((x, j) => (perRound(b) ? { ...x, sets: b.rounds, rest: b.rest, grp: `g${blocks.indexOf(b)}`, note: `${T[b.type][0]} with ${b.items.filter((_, k) => k !== j).map(itemName).join(', ') || 'one exercise'}` } : b.type === 'emom' ? { ex: 'emom', sets: 1, n: b.min, kg: x.kg, note: `${x.n} ${itemName(x)} each minute` } : b.rest && x.ex ? { ...x, rest: b.rest } : x)));
+export const fromItems = (items) => { const out = []; for (const x of items) { const c = structuredClone(x); ['got', 'next', 'why', 'last'].forEach((k) => delete c[k]); if (c.r) out.push({ type: c.r === 'warmup' ? 'warmup' : 'mobility', items: [c] }); else if (c.iv) out.push({ type: 'intervals', items: [c] }); else if (EX[c.ex].pattern === 'Cardio') out.push({ type: 'steady', items: [c] }); else { const l = out[out.length - 1]; if (l?.type === 'sets') l.items.push(c); else out.push(mk.sets([c])); } } return out; };
 
 on({
   buildStart: () => sheet({ title: 'Build your own', body: () => `<ul class="list"><li><button class="row act" data-do="bNew"><span class="g">Start blank</span></button></li></ul><p class="gh">Templates</p><ul class="list">${Object.entries(TEMPLATES).map(([k, [n, f]]) => link({ label: n, sub: f().map((b) => T[b.type][0]).join(', '), act: `bTemplate:${k}` })).join('')}</ul><p class="gh">Past sessions</p><ul class="list">${S.week.filter((s) => s.status === 'done').map((s) => link({ label: s.name, sub: `${s.day}, ${s.took} min`, act: `buildFrom:${s.id}` })).join('')}</ul>` }),
   bNew: () => { closeSheet(); openBuilder('My workout', []); }, bTemplate: (k) => { closeSheet(); openBuilder(TEMPLATES[k][0], TEMPLATES[k][1]()); },
   buildFrom: (id) => { closeSheet(true); const s = slot(id); openBuilder(`${nameOf(s)} copy`, fromItems(s.items)); },
-  openSaved: (i) => { const w = structuredClone(S.saved[i]); openBuilder(w.name, w.blocks); },
   bBlock: () => sheet({ title: 'Add block', body: () => `<ul class="list">${Object.entries(T).map(([k, [n, s]]) => link({ label: n, sub: s, act: `bType:${k}` })).join('')}</ul>` }),
   bType(k) { closeSheet(); B.blocks.push(mk[k]()); refresh(); if (['sets', 'superset', 'circuit', 'emom'].includes(k)) addTo(B.blocks.length - 1, true); },
   bAdd: (i) => addTo(+i),
@@ -69,8 +74,11 @@ on({
   bVal: (i, j, k, st, d) => { const x = B.blocks[i].items[j]; x[k] = Math.max(1, x[k] + st * d); refresh(); },
   bKg: (i, j, d) => { const x = B.blocks[i].items[j]; x.kg = stepKg(x.ex, x.kg, +d) ?? x.kg; refresh(); },
   bUp: (i, j) => { const l = B.blocks[i].items; const [x] = l.splice(+j, 1); l.splice(j - 1, 0, x); closeSheet(); refresh(); }, bRemove: (i, j) => { B.blocks[i].items.splice(+j, 1); if (!B.blocks[i].items.length) B.blocks.splice(+i, 1); closeSheet(); refresh(); },
-  bSave: () => { const w = { name: B.name.trim() || 'My workout', min: total(), blocks: structuredClone(B.blocks) }; const k = S.saved.findIndex((x) => x.name === w.name); if (k < 0) S.saved.push(w); else S.saved[k] = w; popToRoot(); showTab('today'); toast('Saved. Find it under + on Today.'); },
-  bStart: () => startWorkout({ id: 'own', name: B.name.trim() || 'My workout', items: B.blocks.flatMap((b) => b.items.map((x, j) => (perRound(b) ? { ...x, sets: b.rounds, rest: b.rest, grp: `g${B.blocks.indexOf(b)}`, note: `${T[b.type][0]} with ${b.items.filter((_, k) => k !== j).map(itemName).join(', ') || 'one exercise'}` } : b.type === 'emom' ? { ex: 'emom', sets: 1, n: b.min, kg: x.kg, note: `${x.n} ${itemName(x)} each minute` } : b.rest && x.ex ? { ...x, rest: b.rest } : x))) }),
+  bSave: () => { const w = { name: B.name.trim() || 'My workout', min: total(), blocks: structuredClone(B.blocks) }; const to = B.to;
+    if (typeof to === 'number') { S.saved[to] = w; if (S.view?.mine === to) Object.assign(S.view, { name: w.name, items: flat(w.blocks) }); pop(); toast('Saved'); return; }
+    if (to) { if (to.keep) keepWorkout(w); pop(); to.done(w); toast(to.keep ? 'Added, and kept in your workouts' : 'Changed in this plan'); return; }
+    keepWorkout(w); showWorkouts(); toast('Saved to your workouts'); },
+  bStart: () => startWorkout({ id: 'own', name: B.name.trim() || 'My workout', items: flat(B.blocks) }),
 });
 function addTo(i, fresh) { const b = B.blocks[i]; pickExercises({ done: (ids) => b.items.push(...ids.map((x) => it(x, b.type === 'sets' ? {} : { sets: 1 }))) }); }
 
@@ -96,7 +104,7 @@ function generate() { for (const k of S.open) if (k.startsWith('made:')) S.open.
   const iv = any(left >= 28 ? [[4, 240, 180], [6, 180, 90]] : left >= 16 ? [[8, 60, 60], [5, 120, 60], [16, 30, 30]] : left >= 13 ? [[6, 60, 60], [12, 30, 30]] : [[Math.min(10, left), 20, 40], [Math.min(10, left), 30, 30]]);
   const c = cardio('VO2 max', M.kit); if (c) push2({ ex: c, iv }); else push2(it('walk', { n: left, note: 'Fast up any hills' }));
   if (left >= 5) push2({ r: left >= 10 ? 'thu' : any(['fri', 'wed']) });
-  return done('Intervals', M.focus === 'auto' && slot('tue').status === 'missed' ? 'You missed Tuesday, so VO2 max is what this week is short of. Tomorrow is easy, so hard work fits today.' : 'One hard interval session. Tomorrow is easy, so it fits today.');
+  return done('Intervals', M.focus === 'auto' && slot('tue').status === 'missed' && !slot('tue').made ? 'You missed Tuesday, so VO2 max is what this week is short of. Tomorrow is easy, so hard work fits today.' : 'One hard interval session. Tomorrow is easy, so it fits today.');
 }
 const makeSheet = { title: 'Change session', tall: true,
   body: () => `<p class="gh first">Time</p>${seg('Minutes', [[10, '10'], [20, '20'], [30, '30'], [45, '45'], [60, '60']], M.min, 'mMin')}<p class="gf">Minutes, warm-up included</p>
@@ -111,6 +119,6 @@ on({
   mKit: () => sheet({ title: 'Equipment today', tall: true, right: () => `<button class="ib" data-do="mAll">${M.kit.length ? 'None' : 'All'}</button>`, body: () => `<ul class="list">${S.kit[S.loc].map((e) => pick({ label: EQ[e] || EQ1[e], on: M.kit.includes(e), act: `mEq:${e}` })).join('')}</ul>`, bar: () => '<button class="btn main" data-do="closeSheet">Done</button>', onClose: () => setTimeout(refresh) }),
   mAll: () => { M.kit = M.kit.length ? [] : [...S.kit[S.loc]]; refresh(); }, mEq: (e) => { M.kit = M.kit.includes(e) ? M.kit.filter((x) => x !== e) : [...M.kit, e]; refresh(); },
   mGo: () => { M.out = S.made = { id: 'made', status: 'upcoming', ...generate() }; closeSheet(true); refresh(); }, mAgain: () => { const a = JSON.stringify(M.out.items); for (let i = 0; i < 4 && JSON.stringify(M.out.items) === a; i++) M.out = S.made = { id: 'made', status: 'upcoming', ...generate() }; refresh(); toast(JSON.stringify(M.out.items) === a ? 'Main lifts stay the same. More time adds smaller exercises.' : 'Here is another'); },
-  mStart: () => startWorkout({ id: 'made', name: M.out.name, items: M.out.items }), mMore: () => menu(M.out.name, [['Edit in the builder', 'mEdit'], ['Try another', 'mAgain']]), mEdit: () => openBuilder(M.out.name, fromItems(M.out.items)),
+  mStart: () => startWorkout({ id: 'made', name: M.out.name, items: M.out.items }), mMore: () => menu(M.out.name, [['Save to your workouts', 'mSave'], ['Edit in the builder', 'mEdit'], ['Try another', 'mAgain']]), mSave: () => { keepWorkout({ name: M.out.name, min: minutes(M.out.items), blocks: fromItems(M.out.items) }); toast('Saved to your workouts'); }, mEdit: () => openBuilder(M.out.name, fromItems(M.out.items)),
   mRoutine: (r) => sheet({ title: ROUTINES[r].name, body: () => `<ul class="list">${ROUTINES[r].moves.map((m) => `<li><div class="row">${esc(EX[m].name)}</div></li>`).join('')}</ul>` }),
 });

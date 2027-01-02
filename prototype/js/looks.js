@@ -5,7 +5,7 @@ import { $, $$, on, sheet, esc, fig, ic, link, mmss, menuButton, minutes, itemNa
 import { poseOf, studio } from './poses.js';
 import { stats, pattern, NOW, dateLine, dayName } from './plan.js';
 import { dayPager, weekPager } from './pager.js';
-import { doseText, lineOf } from './today.js';
+import { doseText, lineOf, madeText } from './today.js';
 
 export const LOOKS = [['mix', 'Combined', 'The parts you picked, in one design'], ['cards', 'Soft cards', 'White cards on grey, floating tab bar'], ['landscapes', 'Landscapes', 'A scene for each day'], ['studio', 'Studio blue', 'Calm blue, silhouettes'], ['charcoal', 'Charcoal', 'Dark tiles with your numbers'], ['current', 'Plain lists', 'The design before these']];
 
@@ -52,8 +52,8 @@ const cards = {
 /* ---------- 2. landscapes ---------- */
 /** Each kind of cardio and mobility has a scene, and each strength workout has its own, so you know it at a glance. */
 const SCENE = { 'VO2 max': 'tue', Endurance: 'thu', Mobility: 'sat', Rest: 'sun' };
-const LIFTS = { 'Squat and press': 'mon', 'Pull and carry': 'wed', 'Hinge and pull': 'wed', 'Kettlebell complex': 'fri', 'Single leg and hinge': 'fri', 'Lower body': 'fri', 'Press and pull': 'dusk', 'Upper body': 'dusk', 'Whole body, hinge first': 'dusk' };
-const pic = (s) => SCENE[s.kind] || LIFTS[focusOf(s)] || 'gold';
+const LIFTS = { 'Squat and press': 'mon', 'Pull and carry': 'wed', 'Hinge and pull': 'wed', 'Kettlebell complex': 'fri', 'Single leg and hinge': 'fri', 'Lower body': 'fri', 'Press and pull': 'dusk', 'Upper body': 'dusk', 'Whole body, hinge first': 'dusk', 'Hangs and rows': 'dusk', 'Pull-up practice': 'fri' };
+export const pic = (s) => SCENE[s.kind] || LIFTS[focusOf(s)] || 'gold';
 export const scene = ({ img, word, tag, name = '', act, more = '', go = false, cls = '', label }) => `<div class="scene ${cls}" style="background-image:url(scenes/${img}.jpg);--k:${Math.max(5, word.length)}"><span class="word" aria-hidden="true">${esc(word)}</span>${act ? `<button class="cover" data-do="${act}" aria-label="${esc(label)}"></button>` : ''}<span class="tag num">${name ? `<b>${esc(name)}</b>` : ''}${esc(tag)}</span>${go ? `<span class="glass go" aria-hidden="true">${ic('chev')}</span>` : ''}${more ? `<button class="glass" data-do="${more}" aria-label="More for ${esc(word)}">${ic('more')}</button>` : ''}</div>`;
 const dayScene = (s, cls) => scene({ img: pic(s), word: typeOf(s), cls, tag: `${s.id === S.today ? 'Today' : s.day}${isRest(s) ? '' : s.status === 'done' ? ', done' : s.status === 'missed' ? ', missed' : `, ${minutes(s.items)} min`}`, act: isRest(s) ? '' : `openDay:${s.id}`, more: isRest(s) ? '' : `dayMenu:${s.id}`, label: `${nameOf(s)}, ${s.day}. See the session` });
 const landscapes = {
@@ -61,7 +61,7 @@ const landscapes = {
   day: (s, h) => (isRest(s) ? `${scene({ img: pic(s), word: 'Rest', tag: s.day, cls: 'hero' })}<div style="height:20px"></div>${rest(s)}` : `${scene({ img: pic(s), word: typeOf(s), tag: h.status(s), cls: 'hero' })}<div style="height:20px"></div>${sessionHead(nameOf(s), `dayMenu:${s.id}`)}<p class="lede">${howMany(s)}</p>${startBtn(h.button(s))}${sections(s.items, h.row)}`),
   today(_, h) {
     const at = S.week.findIndex((x) => x.id === S.today); const s = S.week[at];
-    return `${dayScene(s, 'hero')}<p class="under"><span class="b">${esc(nameOf(s))}</span><span class="num">${howMany(s)}, ${mins(s)} min${s.full ? ', shortened' : ''}</span></p>${startBtn(h.button(s))}${h.notes.replaceAll('pickDay:', 'openDay:')}${h.after}
+    return `${dayScene(s, 'hero')}<p class="under"><span class="b">${esc(nameOf(s))}</span><span class="num">${howMany(s)}, ${mins(s)} min${s.full ? ', shortened' : ''}</span></p>${startBtn(h.button(s))}${h.notes}${h.after}
     <h3 class="sec">Coming up</h3><div class="scenes">${S.week.slice(at + 1).map((x) => dayScene(x)).join('')}</div>${at ? `<h3 class="sec">Earlier this week</h3><div class="scenes">${S.week.slice(0, at).reverse().map((x) => dayScene(x)).join('')}</div>` : ''}`;
   },
 };
@@ -104,7 +104,7 @@ const charcoal = {
   day: (s, h) => (isRest(s) ? rest(s) : `${tileHead(s, h)}${sections(s.items, h.row)}`),
   today(_, h) {
     const at = S.week.findIndex((x) => x.id === S.today); const s = S.week[at]; const next = S.week[at + 1];
-    return `${tileHead(s, { ...h, home: true })}${h.notes.replaceAll('pickDay:', 'openDay:')}${h.after}
+    return `${tileHead(s, { ...h, home: true })}${h.notes}${h.after}
     ${overview()}
     <ul class="list">${next ? link({ label: 'Tomorrow', sub: nameOf(next), act: `openDay:${next.id}` }) : ''}${link({ label: 'This week', sub: 'All seven days', act: `week:${NOW}` })}${link({ label: 'Dead hang', sub: 'Best 40 sec. Retest in week 8', act: 'tests' })}</ul>`;
   },
@@ -116,6 +116,7 @@ const state = (s, h) => (S.active === s.id ? 'In progress' : isRest(s) ? 'Nothin
 /** The same without the day, which is already in the heading. */
 function tagOf(s, h) {
   if (S.active === s.id || isRest(s) || s.moved || s.status === 'skipped') return state(s, h);
+  if (s.made) return `Missed, ${madeText(s)}`; if (s.makes || s.from) return `${s.status === 'done' ? 'Done, ' : ''}${mins(s)} min, ${s.makes ? `makes up ${s.makes}` : `from ${s.from}`}`;
   return `${{ today: 'Today, ', done: 'Done, ', missed: 'Missed, ', optional: 'Optional, ' }[s.status] || ''}${mins(s)} min${s.full ? ', shortened' : ''}`;
 }
 /** A day on Today. All of it opens the session, which is where you start. */
@@ -127,6 +128,4 @@ const mix = {
   bar: (s, h) => { const [label, act, cls] = h.button(s); return `<button class="btn ${cls}" data-do="${act}">${label}</button>`; },
   today: (s, h) => `<button class="sr" data-do="hopWeek:-1">Week before</button><button class="sr" data-do="hopWeek:1">Week after</button>${weekPager()}${dayPager((x) => dayCard(x, h))}${h.notes ? `<div class="tuck ${s.id === S.today ? '' : 'shut'}" data-notes><div>${h.notes}</div></div>` : ''}<div data-also>${h.after}</div>${overview()}`,
 };
-/** This week as scenes, for Plan. Opens at today. */
-export const reel = (status) => `<div class="reel" data-reel>${S.week.map((s) => `<div ${s.id === S.today ? 'data-now' : ''}>${scene({ img: pic(s), word: typeOf(s), name: isRest(s) ? s.day : focusOf(s), tag: isRest(s) ? 'Nothing planned' : short(status(s)), act: isRest(s) ? '' : `openDay:${s.id}`, label: `${nameOf(s)}, ${status(s)}` })}</div>`).join('')}</div>`;
 export const LOOK = { mix, cards, landscapes, studio: blue, charcoal };

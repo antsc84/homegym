@@ -1,13 +1,13 @@
 // Progress: how each lift is going, where it is heading, what to try next, and retests.
 import { EX, HISTORY, RETESTS } from './data.js';
-import { S, slot } from './state.js';
+import { S, slot, thisWeek } from './state.js';
 import { on, root, push, refresh, sheet, closeSheet, toast, esc, ic, link, menuButton, mmss } from './ui.js';
 import { pathOf, ladder, place, nextOf, nextText, shift, startAt, stepText, tips, forecast, foretest, owned, bellAfter } from './paths.js';
 import { openSwap, swapItem } from './today.js';
 import { startWorkout } from './workout.js';
 
 const levelText = (id, l) => stepText({ ex: id, ...l });
-const open = () => [...S.week, ...Object.values(S.weeks).flat()].filter((s) => s.status !== 'done');
+const open = () => [...thisWeek(), ...Object.values(S.weeks).flat()].filter((s) => s.status !== 'done');
 /** Changes an exercise in every session still to come. */
 export const everywhere = (ex, fn) => [...open(), ...S.base, ...(S.next?.week || [])].forEach((s) => s.items.forEach((it) => { if (it.ex === ex && !it.iv) fn(it); }));
 const setLevel = (ex, l) => { S.level[ex] = l; everywhere(ex, (it) => Object.assign(it, { n: l.n, note: l.note, ...(l.kg ? { kg: l.kg } : {}) })); };
