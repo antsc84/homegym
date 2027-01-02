@@ -104,7 +104,7 @@ function generate() { for (const k of S.open) if (k.startsWith('made:')) S.open.
   const iv = any(left >= 28 ? [[4, 240, 180], [6, 180, 90]] : left >= 16 ? [[8, 60, 60], [5, 120, 60], [16, 30, 30]] : left >= 13 ? [[6, 60, 60], [12, 30, 30]] : [[Math.min(10, left), 20, 40], [Math.min(10, left), 30, 30]]);
   const c = cardio('VO2 max', M.kit); if (c) push2({ ex: c, iv }); else push2(it('walk', { n: left, note: 'Fast up any hills' }));
   if (left >= 5) push2({ r: left >= 10 ? 'thu' : any(['fri', 'wed']) });
-  return done('Intervals', M.focus === 'auto' && slot('tue').status === 'skipped' && !slot('tue').made ? 'Tuesday was skipped, so VO2 max is what this week is short of. Tomorrow is easy, so hard work fits today.' : 'One hard interval session. Tomorrow is easy, so it fits today.');
+  return done('Intervals', M.focus === 'auto' && S.today === 'wed' && slot('tue').status === 'skipped' && !slot('tue').made ? 'Tuesday was skipped, so VO2 max is what this week is short of. Tomorrow is easy, so hard work fits today.' : 'One hard interval session. Tomorrow is easy, so it fits today.');
 }
 const makeSheet = { title: 'Change session', tall: true,
   body: () => `<p class="gh first">Time</p>${seg('Minutes', [[10, '10'], [20, '20'], [30, '30'], [45, '45'], [60, '60']], M.min, 'mMin')}<p class="gf">Minutes, warm-up included</p>

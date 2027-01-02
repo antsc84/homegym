@@ -2,7 +2,7 @@
 import { EX } from './data.js';
 import { S, have } from './state.js';
 import { choose, remember, DAYS } from './pick.js';
-import { buildBlock, blockStart, planNext, toSession } from './plan.js';
+import { NOW, buildBlock, blockStart, planNext, toSession } from './plan.js';
 import { openBuilder, fromItems, flat } from './build.js';
 import { kindOf } from './workout.js';
 import { on, push, popToRoot, refresh, sheet, closeSheet, ask, toast, esc, ic, link, radio, seg, showTab, minutes } from './ui.js';
@@ -67,6 +67,6 @@ on({
   kMine: (i, k) => { closeSheet(); const w = S.saved[k]; setDay(i, mine(K.week[i][0], w.name, w.blocks, w.min)); },
   kBuild: (i) => { closeSheet(true); openBuilder('My workout', [], { label: 'Use this workout', keep: true, done: (w) => setDay(i, mine(K.week[i][0], w.name, w.blocks, w.min)) }); },
   kEdit: (i) => { closeSheet(true); const s = toSession(K.week[i], i); openBuilder(K.week[i][1], fromItems(s.items), { label: 'Save to this plan', done: (w) => setDay(i, mine(K.week[i][0], w.name, w.blocks, w.min)) }); },
-  kStart: () => ask('When should it start?', `Finishing the current block first gives you a full set of retests to compare. It takes the place of ${planNext().name} as your next block.`, [['After this block, 15 February', 'kGo:13', 'main'], ['This Monday, 4 January', 'kGo:7'], ['Cancel', null]]),
+  kStart: () => ask('When should it start?', `Finishing the current block first gives you a full set of retests to compare. It takes the place of ${planNext().name} as your next block.`, [[`After this block, ${blockStart(S.nextFrom)}`, `kGo:${S.nextFrom}`, 'main'], [`Next Monday, ${blockStart(NOW + 1)}`, `kGo:${NOW + 1}`], ['Cancel', null]]),
   kGo: (n) => { buildBlock(K.week, +n); popToRoot(); showTab('plan'); toast(`${planNext().name} starts ${blockStart(+n)}`); },
 });

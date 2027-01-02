@@ -29,8 +29,20 @@ function apply(from, to, other) {
   closeSheet(); if (onToday()) refresh(); else popToRoot(); run(`pickDay:${to}`);
   toast(other ? `${typeOf(m)} is ${same(to)}. ${back.name} is ${same(other)}.` : `${typeOf(m)} is ${same(to)}.`);
 }
-export const canUndo = (s) => back && s === (back.from ? slot(back.from).made : back.put) && ![...back.added, ...back.days.map(([id]) => slot(id))].some((x) => x.status === 'done' || S.active === x.id);
-export const undoNote = () => (!back.from ? (back.busy ? `${back.name} goes back to ${slot(back.to).day}` : 'It comes off this day') : back.busy ? `${back.name} goes back to ${slot(back.to).day}` : `${slot(back.from).day} stays skipped`);
+/** Sets several days at once: { day: session id, or null for nothing }. The skipped ones left over stay skipped. */
+export function rearrange(plan, late) {
+  const was = Object.fromEntries(Object.values(plan).filter(Boolean).map((id) => [id, { ...slot(id), ...body(slot(id)) }])); const used = Object.values(plan);
+  back = { all: true, to: S.today, days: [], added: [] }; for (const id of late) back.days.push([id, { ...slot(id) }]);
+  for (const [day, id] of Object.entries(plan)) {
+    const d = slot(day); if (id === day || (!id && ['rest', 'optional', 'skipped'].includes(d.status))) continue;
+    if (!id) { back.days.push([day, { ...d }]); if (used.includes(day)) keep(d, { name: 'Rest day', focus: null, kind: 'Rest', status: 'rest', items: [], full: null }); else keep(d, { was: d.status, status: 'skipped' }); continue; }
+    const s = was[id]; const old = d.status === 'optional' ? { ...d, ...body(d) } : null; const x = fill(day, s, s.late ? { makes: s.day } : { from: s.day }); if (s.late) slot(id).made = x; if (old) spare(old, day, { status: 'optional' });
+  }
+  for (const id of late) if (!slot(id).made) slot(id).quiet = true;
+}
+export const undoAll = () => !!back?.all;
+export const canUndo = (s) => back && (back.all ? back.days.some(([id]) => slot(id) === s) : s === (back.from ? slot(back.from).made : back.put)) && ![...back.added, ...back.days.map(([id]) => slot(id))].some((x) => x.status === 'done' || S.active === x.id);
+export const undoNote = () => (back.all ? 'Your week goes back to how it was' : !back.from ? (back.busy ? `${back.name} goes back to ${slot(back.to).day}` : 'It comes off this day') : back.busy ? `${back.name} goes back to ${slot(back.to).day}` : `${slot(back.from).day} stays skipped`);
 
 /** Puts a workout from the library, or one of yours, on a day this week. over: it takes the place of what is there. */
 export function addTo(w, day, over) {

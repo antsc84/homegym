@@ -3,7 +3,7 @@ import { EX, HISTORY, ROUTINES, eqText, restOf } from './data.js';
 import { S } from './state.js';
 import { $, $$, on, sheet, esc, fig, ic, link, mmss, menuButton, minutes, itemName, nameOf, typeOf, focusOf, parts, plural, sections, sessionHead, target } from './ui.js';
 import { poseOf, studio } from './poses.js';
-import { stats, pattern, NOW, dateLine, dayName } from './plan.js';
+import { stats, pattern, NOW, dateLine, dayName, weekNow, blockLen, todayLong, todayShort, monthNow } from './plan.js';
 import { dayPager, weekPager } from './pager.js';
 import { doseText, lineOf, madeText } from './today.js';
 
@@ -44,7 +44,7 @@ on({
 });
 export const cardList = (s) => parts(s.items).map((p) => `${p.length > 1 ? `<p class="count">${plural(p.length, 'exercise')}</p>` : ''}<ul class="cards">${p.map(([x, i]) => card(s)(x, i)).join('')}</ul>`).join('<div class="gap"></div>');
 const cards = {
-  head: (r) => `<h1 class="lead">${esc(r.title)}</h1>${r.id === 'today' ? '<span class="when">Dec 2026</span>' : ''}`, actions: menuButton,
+  head: (r) => `<h1 class="lead">${esc(r.title)}</h1>${r.id === 'today' ? `<span class="when">${monthNow()}</span>` : ''}`, actions: menuButton,
   day: (s, h) => (isRest(s) ? rest(s) : `${sessionHead(nameOf(s), `dayMenu:${s.id}`)}<p class="lede">${h.status(s)}</p>${startBtn(h.button(s))}${h.notes}${cardList(s)}`),
   today: (s, h) => `${h.strip}${cards.day(s, h)}${h.after}`,
 };
@@ -57,7 +57,7 @@ export const pic = (s) => SCENE[s.kind] || LIFTS[focusOf(s)] || 'gold';
 export const scene = ({ img, word, tag, name = '', act, more = '', cls = '', label }) => `<div class="scene ${cls}" style="background-image:url(scenes/${img}.jpg);--k:${Math.max(5, word.length)}"><span class="word" aria-hidden="true">${esc(word)}</span>${act ? `<button class="cover" data-do="${act}" aria-label="${esc(label)}"></button>` : ''}<span class="tag num">${name ? `<b>${esc(name)}</b>` : ''}${esc(tag)}</span>${more ? `<button class="glass" data-do="${more}" aria-label="More for ${esc(word)}">${ic('more')}</button>` : ''}</div>`;
 const dayScene = (s, cls) => scene({ img: pic(s), word: typeOf(s), cls, tag: `${s.id === S.today ? 'Today' : s.day}${isRest(s) ? '' : s.status === 'done' ? ', done' : s.status === 'skipped' ? ', skipped' : `, ${minutes(s.items)} min`}`, act: isRest(s) ? '' : `openDay:${s.id}`, more: isRest(s) ? '' : `dayMenu:${s.id}`, label: `${nameOf(s)}, ${s.day}. See the session` });
 const landscapes = {
-  head: (r) => (r.id === 'today' ? '<h1 class="lead"><button data-do="week:6">Week 6 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.500 6 6 6-6"/></svg></button></h1>' : `<h1 class="lead">${esc(r.title)}</h1>`),
+  head: (r) => (r.id === 'today' ? `<h1 class="lead"><button data-do="week:${NOW}">Week ${weekNow()} <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.500 6 6 6-6"/></svg></button></h1>` : `<h1 class="lead">${esc(r.title)}</h1>`),
   day: (s, h) => (isRest(s) ? `${scene({ img: pic(s), word: 'Rest', tag: s.day, cls: 'hero' })}<div style="height:20px"></div>${rest(s)}` : `${scene({ img: pic(s), word: typeOf(s), tag: h.status(s), cls: 'hero' })}<div style="height:20px"></div>${sessionHead(nameOf(s), `dayMenu:${s.id}`)}<p class="lede">${howMany(s)}</p>${startBtn(h.button(s))}${sections(s.items, h.row)}`),
   today(_, h) {
     const at = S.week.findIndex((x) => x.id === S.today); const s = S.week[at];
@@ -70,13 +70,13 @@ const landscapes = {
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const tile = (s) => (it, i) => `<li><button class="shot" data-do="openItem:${s.id}:${i}">${studio(poseOf(it))}<span class="pill num">${esc(it.r ? `${ROUTINES[it.r].min} min` : doneText(s, it))}</span><span class="name">${esc(itemName(it))}</span></button></li>`;
 const blue = {
-  head: (r) => (r.id === 'today' ? `<div><h1 class="lead small">${hello()}</h1><p class="foot">Wednesday 30 December</p></div>` : `<h1 class="lead">${esc(r.title)}</h1>`),
+  head: (r) => (r.id === 'today' ? `<div><h1 class="lead small">${hello()}</h1><p class="foot">${todayLong()}</p></div>` : `<h1 class="lead">${esc(r.title)}</h1>`),
   day(s, h) {
     if (isRest(s)) return rest(s); const b = h.button(s); const first = s.items.find((x) => x.ex) || s.items[0];
     return `<div class="hero4">${studio(poseOf(first), true)}<div class="over"><p class="sub">${brief(h, s)}</p>${sessionHead(nameOf(s), `dayMenu:${s.id}`)}<div class="pills">${pill('clock', `${mins(s)} min`)}${pill('library', howMany(s))}</div>${startBtn(b)}</div></div>${h.notes}
     <div class="duo"><h3 class="sec">In this session</h3><span class="sub">${s.items.length} parts</span></div><ul class="shots">${s.items.map(tile(s)).join('')}</ul>`;
   },
-  today: (s, h) => `<div class="duo first"><h3 class="sec">Training plan</h3><span class="sub">Week 6 of 12</span></div>${h.strip}${blue.day(s, h)}${h.after}`,
+  today: (s, h) => `<div class="duo first"><h3 class="sec">Training plan</h3><span class="sub">Week ${weekNow()} of ${blockLen()}</span></div>${h.strip}${blue.day(s, h)}${h.after}`,
 };
 
 /* ---------- 4. charcoal ---------- */
@@ -98,9 +98,9 @@ export function overview() {
 }
 on({ pattern: () => { const p = pattern(); sheet({ title: `Last ${p.rows.length} weeks`, body: () => `<ul class="list">${p.days.filter((d) => d.of).map((d) => `<li><div class="row"><span class="g">${d.day}<span class="sub">${esc(d.name)}</span>${d.off.length ? `<span class="sub num off">Not done ${d.off.join(', ')}</span>` : ''}</span><span class="v num">${d.done === d.of ? `All ${d.of} done` : `${d.done} of ${d.of} done`}</span></div></li>`).join('')}</ul><p class="gf">A dash in the grid is a day you skipped, or did not finish by midnight.</p>` }); } });
 on({ volume: () => { const t = stats(); sheet({ title: 'Weight lifted', body: () => `<ul class="list">${t.vol.map((v, i) => `<li><div class="row"><span class="g">Week ${i + 1}${i === 3 ? '<span class="sub">Easier week</span>' : ''}</span><span class="v num">${v.toLocaleString('en-AU')} kg</span></div></li>`).join('')}</ul><p class="gf">Every rep times its weight, added up.</p>` }); } });
-const tileHead = (s, h) => `<div class="tile lead5"><p class="sub">${brief(h, s)}</p>${sessionHead(nameOf(s), `dayMenu:${s.id}`)}${S.week.includes(s) ? `<p class="sub dim2">Balanced block, week ${NOW} of 12</p>` : ''}<div class="pills">${pill('clock', `${mins(s)} min`)}${s.id === S.today && h.home ? `<button class="pill" data-do="openDay:${s.id}">${ic('library')}<span class="num">${howMany(s)}</span>${ic('chev')}</button>` : pill('library', howMany(s))}</div>${startBtn(h.button(s), h.button(s)[2] ? play : '')}</div>`;
+const tileHead = (s, h) => `<div class="tile lead5"><p class="sub">${brief(h, s)}</p>${sessionHead(nameOf(s), `dayMenu:${s.id}`)}${S.week.includes(s) ? `<p class="sub dim2">Balanced block, week ${weekNow()} of ${blockLen()}</p>` : ''}<div class="pills">${pill('clock', `${mins(s)} min`)}${s.id === S.today && h.home ? `<button class="pill" data-do="openDay:${s.id}">${ic('library')}<span class="num">${howMany(s)}</span>${ic('chev')}</button>` : pill('library', howMany(s))}</div>${startBtn(h.button(s), h.button(s)[2] ? play : '')}</div>`;
 const charcoal = {
-  head: (r) => (r.id === 'today' ? '<h1 class="lead small">Wed 30 Dec</h1>' : `<h1 class="lead">${esc(r.title)}</h1>`),
+  head: (r) => (r.id === 'today' ? `<h1 class="lead small">${todayShort()}</h1>` : `<h1 class="lead">${esc(r.title)}</h1>`),
   day: (s, h) => (isRest(s) ? rest(s) : `${tileHead(s, h)}${sections(s.items, h.row)}`),
   today(_, h) {
     const at = S.week.findIndex((x) => x.id === S.today); const s = S.week[at]; const next = S.week[at + 1];

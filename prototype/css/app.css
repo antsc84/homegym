@@ -294,3 +294,8 @@ button.row:active { opacity: .55; }
 .xl .ahead { display: none; }
 .val { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .xl .val { flex-basis: 100%; }
+
+/* a day beside what is on it */
+.row .dow { flex: none; width: 2.5em; font-weight: 600; }
+.gf.lead0 { margin: 4px 0 8px; }
+.xl .row .dow { flex-basis: 100%; }

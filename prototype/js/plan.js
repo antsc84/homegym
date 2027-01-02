@@ -7,13 +7,22 @@ import { dayStatus, dayScreen } from './today.js';
 import { FOCI, K, plain, proposed, weekList } from './block.js';
 import { plansBody, nowRows } from './plans.js';
 
-export const NOW = 6; const START = Date.UTC(2026, 10, 23); const DAY = 864e5;
+export let NOW = 6; const START = Date.UTC(2026, 10, 23); const DAY = 864e5;
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; const DAYN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']; const IDS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const dt = (n, d = 0) => new Date(START + ((n - 1) * 7 + d) * DAY); export const dmy = (x) => `${x.getUTCDate()} ${MON[x.getUTCMonth()]}`;
 const range = (n) => { const a = dt(n); const b = dt(n, 6); return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()} to ${dmy(b)}` : `${dmy(a)} to ${dmy(b)}`; };
 export const blockStart = (n) => dmy(dt(n));
 /** Which block a week is in, and its number inside it. */
-const where = (n) => (n >= S.nextFrom ? { b: 2, w: n - S.nextFrom + 1 } : { b: 1, w: n });
+const where = (n) => (n >= S.nextFrom ? { b: 2, w: n - S.nextFrom + 1 } : { b: 1, w: n - S.again.filter((k) => k <= n).length });
+export const weekNow = () => where(NOW).w;
+/** How long this block is. A week you repeat does not count twice. */
+export const blockLen = () => S.nextFrom - 1 - S.again.length;
+/** Moves the prototype to another week, for the examples. */
+export const setNow = (n) => { NOW = n; changed = new Set(); };
+/** "Wednesday 30 December" */
+export const todayLong = () => `${DAYN[IDS.indexOf(S.today)]} ${dmy(dt(NOW, IDS.indexOf(S.today)))}`;
+export const monthNow = () => { const x = dt(NOW, IDS.indexOf(S.today)); return `${MON[x.getUTCMonth()].slice(0, 3)} ${x.getUTCFullYear()}`; };
+export const todayShort = () => { const x = dt(NOW, IDS.indexOf(S.today)); return `${DAYN[IDS.indexOf(S.today)].slice(0, 3)} ${x.getUTCDate()} ${MON[x.getUTCMonth()].slice(0, 3)}`; };
 /** How long the next block is. */
 const span = () => S.next?.weeks || 12;
 const light = (n) => { const { b, w } = where(n); return b === 1 ? [4, 8].includes(w) : w % 4 === 0; };
@@ -30,7 +39,7 @@ export const weekNo = (id) => (id[0] === 'w' && id.includes('-') ? +id.slice(1, 
 export const dayNo = (id) => (weekNo(id) - 1) * 7 + IDS.indexOf(id.slice(-3));
 export const idAt = (i) => { const n = Math.floor(i / 7) + 1; return `${n === NOW ? '' : `w${n}-`}${IDS[i % 7]}`; };
 /** "18 Jan, week 9 of 12". Small phones leave out the total. */
-export function dateLine(id) { const n = weekNo(id); const { b, w } = where(n); const x = dt(n, IDS.indexOf(id.slice(-3))); return `${x.getUTCDate()} ${MON[x.getUTCMonth()].slice(0, 3)}, ${b === 2 ? 'block 2, ' : ''}week ${w}<span class="total"> of ${b === 1 ? S.nextFrom - 1 : span()}</span>${light(n) ? ', lighter' : ''}`; }
+export function dateLine(id) { const n = weekNo(id); const { b, w } = where(n); const x = dt(n, IDS.indexOf(id.slice(-3))); return `${x.getUTCDate()} ${MON[x.getUTCMonth()].slice(0, 3)}, ${b === 2 ? 'block 2, ' : ''}week ${w}${S.again.includes(n) ? ' again' : `<span class="total"> of ${b === 1 ? blockLen() : span()}</span>`}${light(n) ? ', lighter' : ''}`; }
 export const dayName = (id) => DAYN[IDS.indexOf(id.slice(-3))];
 /** After a workout your levels move, so later weeks are worked out again. Weeks you changed yourself stay. */
 export const redoWeeks = () => { for (const n of Object.keys(S.weeks)) if (+n > NOW && !S.weeks[n].some((s) => s.edited || s.status === 'done')) delete S.weeks[n]; };
@@ -61,7 +70,7 @@ export function stats() {
   const reps = (s) => (s.status === 'done' ? sum(s.items, one) : 0); const kilos = (s) => (s.status === 'done' ? sum(s.items, (it) => one(it) * (it.kg || 0)) : 0);
   return { hours: (sum(done, (s) => s.took) / 60).toFixed(1), reps: sum(done, reps), heavy: Math.max(...done.flatMap((s) => s.items.map((it) => it.kg || 0))), vol: wk.slice(0, -1).map((w) => sum(w, kilos)), days: wk[NOW - 2].map((s) => [s.dow, reps(s)]) };
 }
-const label = (n) => { const { b, w } = where(n); return b === 1 ? `Week ${w}` : `Block 2, week ${w}`; };
+const label = (n) => { const { b, w } = where(n); return b === 1 ? `Week ${w}${S.again.includes(n) ? ' again' : ''}` : `Block 2, week ${w}`; };
 /** The last six weeks day by day, and how often each day of the week gets done. Days that were optional and not done are not counted against you. */
 export function pattern() {
   const from = Math.max(1, NOW - 5); const weeks = Array.from({ length: NOW - from + 1 }, (_, i) => weekOf(from + i));
@@ -88,7 +97,7 @@ S.year = [{ focus: 'balanced', why: 'You are here' }, { focus: 'cardio', why: 'V
 const yearWeek = (i) => (i ? S.nextFrom + (i > 1 ? span() + (i - 2) * 12 : 0) : 1);
 /** A plan goes by its own name, or by what comes first in it. */
 export const planName = (y) => y.name || FOCI[y.focus][0];
-export const planNow = () => ({ name: planName(S.year[0]), word: 'Balanced', line: S.paused ? `Paused in week ${NOW}` : `Week ${NOW} of ${S.nextFrom - 1}`, bar: `<div class="block12" role="img" aria-label="Week ${NOW} of ${S.nextFrom - 1}. ${S.nextFrom > 8 ? 'Weeks 4 and 8 are' : 'Week 4 was'} lighter.">${Array.from({ length: S.nextFrom - 1 }, (_, i) => `<i class="${i < NOW ? 'on' : ''} ${light(i + 1) ? 'l' : ''}"></i>`).join('')}</div>` });
+export const planNow = () => ({ name: planName(S.year[0]), word: 'Balanced', line: S.paused ? `Paused in week ${weekNow()}` : `Week ${weekNow()} of ${blockLen()}`, bar: `<div class="block12" role="img" aria-label="Week ${weekNow()} of ${blockLen()}. ${blockLen() > 7 ? 'Weeks 4 and 8 are' : 'Week 4 was'} lighter.">${Array.from({ length: blockLen() }, (_, i) => `<i class="${i < weekNow() ? 'on' : ''} ${[4, 8].includes(i + 1) ? 'l' : ''}"></i>`).join('')}</div>` });
 export const planNext = () => ({ name: planName(S.year[1]), line: `${span()} weeks, from ${blockStart(S.nextFrom)}` });
 const yearList = () => S.year.map((y, i) => link({ label: `${i === 0 ? 'Now: ' : ''}${planName(y)}`, sub: `${i === 0 ? `Until ${dmy(dt(S.nextFrom - 1, 6))}` : `From ${dmy(dt(yearWeek(i)))}`}. ${y.why}`, act: i === 0 ? 'weeks' : i === 1 ? 'newBlock' : `yearSet:${i}` })).join('');
 on({
@@ -118,13 +127,33 @@ export function buildBlock(rows, from, auto) {
   S.next = { week, weeks: K.weeks }; S.nextFrom = from; if (!auto) S.year[1] = { focus: K.focus, name: K.name, why: S.year[1].focus === K.focus && !K.name ? S.year[1].why : 'Your choice' };
 }
 
+/* ---------- a light week, and doing it again ---------- */
+/** Last week, when fewer than half of its workouts were done. Anything done counts, planned or not. */
+export function lightWeek() {
+  const n = NOW - 1; if (n < 1 || S.paused || where(NOW).b === 2 || S.again.includes(NOW)) return null;
+  const of = weekOf(n).filter((s) => !['rest', 'optional'].includes(s.status) && !s.bonus).length; const done = weekOf(n).filter((s) => s.status === 'done').length;
+  return done * 2 < of ? { done, of, again: where(n).w, next: where(NOW).w } : null;
+}
+const againMenu = () => { const l = lightWeek(); return S.again.includes(NOW) ? [[`Move on to week ${weekNow() + 1}`, 'againUndo', '', `Instead of week ${weekNow()} again`]] : l ? [[`Repeat week ${l.again}`, 'againDo', '', `Last week: ${l.done} of ${l.of} done`]] : []; };
+/** Everything after this week moves by a week. Later sessions you changed yourself move with it. */
+function slide(d, change) {
+  const mine = Object.entries(S.weeks).filter(([n]) => +n > NOW).flatMap(([n, l]) => l.map((s, i) => [+n + d, i, s]).filter(([, , s]) => s.edited)); for (const n of Object.keys(S.weeks)) if (+n > NOW) delete S.weeks[n];
+  change(); S.nextFrom += d; S.asked = NOW; for (const [n, i, s] of mine) if (n > NOW) Object.assign(weekOf(n)[i], { items: s.items, edited: true }); refresh();
+}
+on({
+  lastWeek() { const l = lightWeek(); const ease = [4, 8].find((w) => w > l.again); ask(`Repeat week ${l.again}?`, `You did ${l.done} of ${l.of} workouts. Repeating moves ${ease ? 'the lighter week and ' : ''}the end of the block back a week. Your weights wait either way.`, [[`Repeat week ${l.again}`, 'againDo', 'main'], [`Move on to week ${l.next}`, 'againNo'], ['Decide later', null]]); },
+  againDo() { slide(1, () => S.again.push(NOW)); toast(`Week ${weekNow()} again. The block now ends on ${dmy(dt(S.nextFrom - 1, 6))}.`); },
+  againNo() { S.asked = NOW; refresh(); toast(`On to week ${weekNow()}`); },
+  againUndo() { slide(-1, () => { S.again = S.again.filter((n) => n !== NOW); }); toast(`On to week ${weekNow()}. The block ends on ${dmy(dt(S.nextFrom - 1, 6))}.`); },
+});
+
 /* ---------- time off, and shorter sessions ---------- */
 on({
-  planMenu: () => menu('Plan', [S.paused ? ['Restart the plan', 'resume'] : ['Pause the plan', 'pause', '', 'Holidays, illness or a busy patch'], ['Start a new block', 'newBlock', '', 'See how this one went, then choose a focus']]),
+  planMenu: () => menu('Plan', [S.paused ? ['Restart the plan', 'resume'] : ['Pause the plan', 'pause', '', 'Holidays, illness or a busy patch'], ['Start a new block', 'newBlock', '', 'See how this one went, then choose a focus'], ...againMenu()]),
   pause: () => ask('Pause the plan?', 'The weeks wait for you. Nothing is marked as skipped, and your levels stay. You can still do any session you like.', [['Pause', 'pauseDo', 'main'], ['Cancel', null]]),
-  pauseDo: () => { S.paused = true; refresh(); toast('Paused. You pick up in week 6.'); },
+  pauseDo: () => { S.paused = true; refresh(); toast(`Paused. You pick up in week ${weekNow()}.`); },
   resume: () => ask('Welcome back', 'After more than a week off, an easier week helps: half the sets, one step lighter. Then you carry on where you were.', [['Start with an easier week', 'resumeDo:1', 'main'], ['Carry on where I was', 'resumeDo:0']]),
-  resumeDo: (easy) => { S.paused = false; if (+easy) thisWeek().filter((s) => !['done', 'rest'].includes(s.status)).forEach((s) => { s.items = s.items.map((it) => (it.ex && !it.iv && EX[it.ex].pattern !== 'Cardio' ? { ...halve(shift(it, -1)), why: 'Easier week' } : halve(it))); }); refresh(); toast(+easy ? 'This week is easier. Next week is back to normal.' : 'Back to week 6'); },
+  resumeDo: (easy) => { S.paused = false; if (+easy) thisWeek().filter((s) => !['done', 'rest'].includes(s.status)).forEach((s) => { s.items = s.items.map((it) => (it.ex && !it.iv && EX[it.ex].pattern !== 'Cardio' ? { ...halve(shift(it, -1)), why: 'Easier week' } : halve(it))); }); refresh(); toast(+easy ? 'This week is easier. Next week is back to normal.' : `Back to week ${weekNow()}`); },
   trim: (id) => { const s = slot(id); const full = minutes(s.full || s.items); sheet({ title: 'Short on time?', body: () => `<ul class="list">${[15, 20, 30, 40].filter((m) => m < full - 4).map((m) => { const l = cut(s.full || s.items, m); return link({ label: `${m} minutes`, sub: l.map(itemName).join(', '), act: `trimDo:${id}:${m}` }); }).join('')}${s.full ? link({ label: 'The full session', sub: `About ${full} min`, act: `trimDo:${id}:0` }) : ''}</ul><p class="gf">Main lifts first. What is left out stays at the same level. The 15 minute version has no warm-up, so make your first set an easy one.</p>` }); },
   trimDo: (id, m) => { const s = slot(id); s.full ||= s.items; if (+m) s.items = cut(s.full, +m); else { s.items = s.full; delete s.full; } closeSheet(); refresh(); },
 });

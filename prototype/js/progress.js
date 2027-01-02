@@ -5,6 +5,7 @@ import { on, root, push, refresh, sheet, closeSheet, toast, esc, ic, link, menuB
 import { pathOf, ladder, place, nextOf, nextText, shift, startAt, stepText, tips, forecast, foretest, owned, bellAfter } from './paths.js';
 import { openSwap, swapItem } from './today.js';
 import { startWorkout } from './workout.js';
+import { NOW } from './plan.js';
 
 const levelText = (id, l) => stepText({ ex: id, ...l });
 const open = () => [...thisWeek(), ...Object.values(S.weeks).flat()].filter((s) => s.status !== 'done');
@@ -17,7 +18,7 @@ export function record(it) {
   const e = EX[it.ex]; if (e.race || e.pattern === 'Cardio') { const t = RETESTS.find((x) => x[1] === it.ex); if (t && e.race) t[3] = Math.min(t[3], it.logged[0]); return; }
   if (it.ex === 'hang') { const t = RETESTS[0]; t[3] = Math.max(t[3], ...it.logged); }
   const l = { n: it.n, sets: it.sets, ...(it.kg ? { kg: it.kg } : {}), ...(it.note ? { note: it.note } : {}) }; const hit = it.logged.length >= it.sets && it.logged.every((v) => v >= it.n);
-  const h = HISTORY[it.ex]; if (h && it.kg) { if (h[h.length - 1][0] === 'Week 6') h.pop(); h.push(['Week 6', it.kg, Math.min(...it.logged)]); }
+  const h = HISTORY[it.ex]; if (h && it.kg) { if (h[h.length - 1][0] === `Week ${NOW}`) h.pop(); h.push([`Week ${NOW}`, it.kg, Math.min(...it.logged)]); }
   if (it.light) return;
   if (!hit) { S.level[it.ex] = l; S.miss[it.ex] = (S.miss[it.ex] || 0) + 1; return; }
   S.miss[it.ex] = 0; const r = nextOf(it); if (it.grind) S.level[it.ex] = l; else if (['new', 'end'].includes(r.kind)) S.level[it.ex] = { ...l, hit: true }; else { const { n, kg, note } = r.step; S.level[it.ex] = { sets: it.sets, n, ...(kg ? { kg } : {}), ...(note ? { note } : {}) }; }

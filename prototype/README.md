@@ -41,6 +41,12 @@ These describe the plain design. The Combined design keeps the same flow and cha
 
 **Skipped workouts.** A workout not finished by midnight is skipped by itself. There is no separate "missed". It can still be done today or moved to another day. Today keeps a reminder until that happens or you choose "Leave it skipped". Tapping the reminder on Today asks one thing: what to do with today's workout. It can move to the first free day, to a day you choose, or be left out this week. The make-up takes today's place, and the day it was planned for stays marked as skipped. It can be undone until it is done. Moving the skipped workout itself is in the "..." on its own day.
 
+**Catching up.** With two or more skipped, Today shows one reminder instead of one each. It opens a suggestion for the days left: one each of strength, intervals and endurance first, what was already planned stays where it can, and hard days are kept apart where there is room. Tap a day to change it. Whatever does not fit stays skipped and does not carry into next week. "Undo the catch-up" is in the "..." of any day it changed.
+
+**After a light week.** When fewer than half of last week's workouts were done, Today offers to repeat that week. Repeating moves the lighter week, the retests and the end of the block back a week. Weights only go up when the work is done, so they wait either way. The choice can be changed from the "..." on the Plan tab during that week. Half is a starting point, not a researched number.
+
+**Trying these out.** The date in the prototype does not move. Tap "Design 1 of 6" in the strip at the top and pick an example week: one skipped, four skipped, or the Monday after a light week.
+
 **Plan tab.** Two views. *Plans*: the plan you are on, what comes next, plans of your own, and a library of ten (the one you are on is left out), each filled from the equipment you own, with every day open to change before you use it. A plan starts after the current block or next Monday. Open the plan you are on to change any day of it from next week. This week and past weeks stay as they were, and the changes can be undone. *Workouts*: build your own, have one made, the ones you saved, and ready-made ones. Any workout can be started now, put on a day this week, or added to a plan of your own.
 
 **Navigation.** Three tabs: Today, Plan, Progress. One menu in the same corner of each tab opens as a full screen and holds exercises, equipment, goals, sounds, appearance and backup. The + on Today is for extra sessions. The "..." button only changes what is on screen. Detail slides in from the right, and swiping from the left edge goes back. Picking and swapping happen in sheets. Workout and first-time setup are full screen. Questions are centred pop-ups that all match.
@@ -54,6 +60,8 @@ These describe the plain design. The Combined design keeps the same flow and cha
 - `js/plan.js`: any week, the year ahead, pausing, shorter sessions, and turning a chosen plan into a block
 - `js/plans.js`: the Plan tab: your plan, the plan library, your own plans, your workouts and ready-made ones
 - `js/makeup.js`: doing a skipped workout on another day, and putting a workout on a day
+- `js/catchup.js`: the suggestion for a week with several skipped workouts
+- `js/example.js`: the example weeks, only for the prototype
 - `js/pager.js`: swiping between days and weeks on Today (Combined design). Both are native scrollers that snap, so the phone does the moving
 - `js/ui.js`: navigation, sheets, pop-ups, shared parts
 - `js/today.js`, `workout.js`, `build.js`, `gear.js`, `library.js`, `block.js`, `setup.js`: the screens

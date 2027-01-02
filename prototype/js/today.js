@@ -5,9 +5,9 @@ import { $, on, run, root, push, pop, refresh, showTab, sheet, closeSheet, menu,
 import { startAt } from './paths.js';
 import { startWorkout } from './workout.js';
 import { LOOK } from './looks.js';
-import { weekOf, weekNo } from './plan.js';
+import { weekOf, weekNo, NOW, weekNow, blockLen, todayLong, lightWeek } from './plan.js';
 import { goTo, ready } from './pager.js';
-import { canUndo, undoNote, daysLeft, dayNote } from './makeup.js';
+import { canUndo, undoAll, undoNote, daysLeft, dayNote } from './makeup.js';
 
 const isDone = (s) => s.status === 'done';
 const when = (s) => (s.moved ? S.week.find((x) => x.id === s.moved) : s);
@@ -60,11 +60,11 @@ root('today', {
   title: 'Today', large: true, after: (el) => ready(el),
   actions: () => `<button class="ib" data-do="addMenu" aria-label="New workout">${ic('plus')}</button>${menuButton()}`,
   body() {
-    if (S.paused) return `<p class="lede">Wednesday 30 December</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week 6 is waiting. Nothing counts as skipped.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
+    if (S.paused) return `<p class="lede">${todayLong()}</p><h2 class="title" style="margin-top:28px">Plan paused</h2><p class="lede">Week ${weekNow()} is waiting. Nothing counts as skipped.</p><div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>${backupRow()}${extras()}`;
     const s = slot(S.sel); const late = S.week.filter((x) => x.late && !x.quiet && !x.made && x.id !== s.id);
     const note = s.id === S.today || S.design === 'mix' ? notes(late) : ''; const also = alsoOn(s.id);
     const look = LOOK[S.design]; if (look) return look.today(s, helpers(s, note, also));
-    return `<p class="lede">Wednesday 30 December, week 6 of 12</p>${strip()}${dayView(s, note)}${also}`;
+    return `<p class="lede">${todayLong()}, week ${weekNow()} of ${blockLen()}</p>${strip()}${dayView(s, note)}${also}`;
   },
 });
 /** Sessions moved to a day, and anything extra done on it. */
@@ -72,7 +72,8 @@ export const alsoOn = (id) => `${S.week.filter((x) => x.moved === id).map((x) =>
 const extras = () => (S.extra.length ? `<h3 class="sec">Also done today</h3><ul class="list">${S.extra.map((x) => link({ label: x.name, sub: `${x.took} min, counts towards ${x.kind}`, act: `openDay:${x.id}` })).join('')}</ul>` : '');
 /** Only there when something needs you. */
 const backupRow = () => (S.backup > 30 ? `<ul class="list notes">${link({ label: 'Back up your data', sub: `Last copy ${S.backup} days ago`, act: 'backup' })}</ul>` : '');
-const notes = (late) => { const l = late.map((x) => link({ lead: '<i class="dash"></i>', label: `${typeOf(x)}, skipped ${x.day}`, sub: 'Do it today instead', act: `makeUp:${x.id}` })).join('') + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
+const notes = (late) => { const few = S.asked !== NOW && lightWeek(); const all = S.week.filter((x) => x.late && !x.quiet && !x.made); const left = daysLeft().length;
+  const l = (few ? link({ lead: '<i class="dash"></i>', label: `Last week: ${few.done} of ${few.of} done`, sub: `Repeat week ${few.again}, or move on`, act: 'lastWeek' }) : '') + (all.length > 1 && left ? link({ lead: '<i class="dash"></i>', label: `${all.length} workouts skipped`, sub: left > 1 ? `Catch up in the ${left} days left` : 'Catch up today', act: 'catchUp' }) : late.map((x) => link({ lead: '<i class="dash"></i>', label: `${typeOf(x)}, skipped ${x.day}`, sub: 'Do it today instead', act: `makeUp:${x.id}` })).join('')) + backupRow().replace(/<\/?ul[^>]*>/g, ''); return l ? `<ul class="list notes">${l}</ul>` : ''; };
 
 export const dayScreen = (id) => ({ title: nameOf(slot(id)), body: () => dayView(slot(id)), bar: () => LOOK[S.design]?.bar?.(slot(id), helpers(slot(id), '')) });
 on({
@@ -86,7 +87,7 @@ on({
     const s = slot(id); const done = isDone(s);
     menu(nameOf(s), [
       ...(canTrim(s) ? [s.full ? ['Change the length', `trim:${id}`, '', `Now about ${minutes(s.items)} min`] : ['Short on time?', `trim:${id}`, '', 'Pick a shorter version']] : []),
-      ...((s.makes || s.put) && canUndo(s) ? [[s.makes ? 'Undo the swap' : 'Take it off this day', 'undoMake', '', undoNote()]] : []),
+      ...((s.makes || s.put || s.from) && canUndo(s) ? [[undoAll() ? 'Undo the catch-up' : s.makes ? 'Undo the swap' : 'Take it off this day', 'undoMake', '', undoNote()]] : []),
       ...(s.late && !s.made && !s.far ? [['Do it today', `makeUp:${id}`]] : []),
       ...(done && !s.far ? [['Edit results', `editDone:${id}`]] : []),
       ...(done || s.far || s.made || s.makes || s.at ? [] : [['Move to another day', `moveDay:${id}`], s.late ? [s.quiet ? 'Remind me on Today again' : 'Leave it skipped', `skipDay:${id}`, '', s.quiet ? '' : 'Takes the reminder off Today'] : [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
