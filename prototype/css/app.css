@@ -178,6 +178,7 @@ button.row:active { opacity: .55; }
 .week .s { height: 14px; display: grid; place-items: center; }
 .week .s svg { width: 14px; height: 14px; stroke-width: 3; color: var(--accent-text); }
 .week .s i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--label2); }
+.week .s em { width: 11px; height: 2.5px; border-radius: 2px; background: var(--label2); }
 .week .s b { width: 4px; height: 4px; border-radius: 50%; background: var(--label2); }
 
 /* What needs you, above the exercises */

@@ -49,11 +49,11 @@ function dayRow(s, it, i) {
   return `<li><button class="row" data-do="openItem:${s.id}:${i}"><span class="g"><span>${esc(itemName(it))}</span><span class="sub num">${esc(text)}</span>${extra ? `<span class="sub">${esc(extra)}</span>` : ''}</span>${done && it.got ? `${ic('check', 'tick')}<span class="sr">Done</span>` : ic('chev', 'chev')}</button></li>`;
 }
 
-const MARK = { done: ic('check'), missed: '<i></i>', skipped: '', upcoming: '<b></b>', today: '<b></b>', optional: '', rest: '' };
+const MARK = { done: ic('check'), missed: '<i></i>', skipped: '<em></em>', upcoming: '<b></b>', today: '<b></b>', optional: '', rest: '' };
 /** Seven days. list is any week; sel is the day to mark, if it is in this one. */
 export const strip = (list = S.week, sel = S.sel) => `<div class="week" role="tablist" aria-label="${list === S.week ? 'This week' : `Week of ${list[0].day}`}">${list.map((s) => {
   const words = s.moved ? 'moved' : { today: 'today', rest: 'rest day' }[s.status] || s.status;
-  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" data-st="${s.status}" aria-selected="${sel === s.id}" aria-label="${s.day}${s.far ? '' : ` ${s.date}`}, ${esc(nameOf(s))}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status === 'skipped' && s.was === 'missed' ? 'missed' : s.status]}${loose(s.id).filter((x) => x.status !== 'optional').map((x) => MARK[x.status]).join('')}</span></button>`;
+  return `<button role="tab" class="${s.id === S.today ? 'today' : ''}" data-st="${s.status}" aria-selected="${sel === s.id}" aria-label="${s.day}${s.far ? '' : ` ${s.date}`}, ${esc(nameOf(s))}, ${words}" data-do="pickDay:${s.id}"><span class="d">${s.dow}</span><span class="n">${s.date}</span><span class="s">${s.moved ? '' : MARK[s.status]}${loose(s.id).filter((x) => x.status !== 'optional').map((x) => MARK[x.status]).join('')}</span></button>`;
 }).join('')}</div>`;
 
 root('today', {
