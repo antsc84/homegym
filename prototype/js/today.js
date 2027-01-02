@@ -87,6 +87,8 @@ on({
     menu(nameOf(s), [
       ...(canTrim(s) ? [s.full ? ['Change the length', `trim:${id}`, '', `Now about ${minutes(s.items)} min`] : ['Short on time?', `trim:${id}`, '', 'Pick a shorter version']] : []),
       ...((s.makes || s.put) && canUndo(s) ? [[s.makes ? 'Undo the swap' : 'Take it off this day', 'undoMake', '', undoNote()]] : []),
+      ...(s.status === 'missed' && !s.made && !s.far ? [['Do it today', `makeUp:${id}`]] : []),
+      ...(done && !s.far ? [['Edit results', `editDone:${id}`]] : []),
       ...(done || s.far || s.made || s.makes || s.at ? [] : [['Move to another day', `moveDay:${id}`], [s.status === 'skipped' ? 'Undo skip' : 'Skip this session', `skipDay:${id}`]]),
       ['Edit a copy', `buildFrom:${id}`, '', 'Opens in the workout builder'],
     ]);

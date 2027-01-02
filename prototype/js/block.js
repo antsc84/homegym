@@ -14,7 +14,7 @@ export const FOCI = {
   rotate: ['Rotating focus', 'Four weeks each: strength, VO2 max, then endurance.'],
 };
 /** What is being chosen. kit, rows, own, name and weeks are only set when it comes from the plan library or is a plan of your own. */
-const PLAIN = { kit: null, rows: null, own: null, name: '', weeks: 12 };
+const PLAIN = { kit: null, rows: null, own: null, name: '', weeks: 12, done: null };
 export const K = { focus: 'balanced', days: 5, min: 45, week: null, ...PLAIN };
 export const plain = (more = {}) => Object.assign(K, PLAIN, more);
 /* Type first, then what makes this one different. */
@@ -40,7 +40,7 @@ const week = () => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => 
 const FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 export const resetWeek = () => { K.week = proposed(); }; const reset = resetWeek;
 /* in place, so a plan of your own keeps the change */
-const setDay = (i, r) => { K.week[i] = r; refresh(); };
+const setDay = (i, r) => { K.week[i] = r; K.done?.(i); refresh(); };
 
 /** A workout of your own on a day of a plan. */
 const mine = (d, name, blocks, min) => { const items = flat(structuredClone(blocks)); items.forEach((x) => { if (x.iv) x.short = true; }); return [d, name, `About ${min || minutes(items)} min`, [], { name, kind: kindOf(items), items }]; };
@@ -51,7 +51,7 @@ const first = { title: 'New block', large: true,
     <ul class="list" style="margin-top:12px">${[['Goblet squat', '16 kg × 8, now 20 kg × 10'], ['1-arm press', '12 kg × 6, now 16 kg × 5'], ['Dead hang', '28 sec, now 40 sec'], ['2 km row', '9:12, now 8:58']].map(([a, b]) => `<li><div class="row"><span class="g"><span>${a}</span><span class="sub num">${b}</span></span></div></li>`).join('')}</ul>
     <h3 class="sec">What comes first?</h3><ul class="list" role="radiogroup">${Object.entries(FOCI).map(([k, [a, b]]) => radio({ label: a, sub: b, on: K.focus === k, act: `kFocus:${k}` })).join('')}</ul>`,
   bar: () => '<button class="btn main" data-do="kNext">Continue</button>' };
-export const weekList = (edit) => `<ul class="list">${K.week.map(([d, a, b], i) => `<li><button class="row" ${edit ? `data-do="kDay:${i}"` : 'disabled'}><span class="g"><span class="${a === 'Rest' ? 'dim' : ''}">${esc(a)}</span><span class="sub">${FULL[d]}${b ? `. ${esc(b)}` : ''}</span></span>${edit ? ic('chev', 'chev') : ''}</button></li>`).join('')}</ul>`;
+export const weekList = (edit, rows = K.week, act = 'kDay') => `<ul class="list">${rows.map(([d, a, b], i) => `<li><button class="row" ${edit ? `data-do="${act}:${i}"` : 'disabled'}><span class="g"><span class="${a === 'Rest' ? 'dim' : ''}">${esc(a)}</span><span class="sub">${FULL[d]}${b ? `. ${esc(b)}` : ''}</span></span>${edit ? ic('chev', 'chev') : ''}</button></li>`).join('')}</ul>`;
 const second = { title: 'Your week', large: true,
   body: () => `<p class="lede">${FOCI[K.focus][0]}, 12 weeks</p>
     <p class="gh" style="margin-inline:0">Days a week</p>${seg('Days a week', [3, 4, 5, 6], K.days, 'kDays')}<p class="gh" style="margin-inline:0">Minutes a session, at most</p>${seg('Minutes a session', [20, 30, 45, 60], K.min, 'kMin')}

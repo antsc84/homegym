@@ -35,9 +35,11 @@ These describe the plain design. The Combined design keeps the same flow and cha
 
 **Workout flow.** Warm-ups, stretches and strength holds run and move on by themselves, with 5 to 10 seconds to get ready. Reps are always logged by hand. Timers wait while a menu is open. It can be turned off.
 
+**The workout card.** On Today, tapping the card opens the workout. The "..." on it has a shorter version, moving, skipping and, for a missed one, doing it today.
+
 **Missed workouts.** Tapping the missed notice on Today asks one thing: what to do with today's workout. It can move to the first free day, to a day you choose, or be left out this week. The make-up takes today's place, and the day it was missed stays marked as missed. It can be undone until it is done. Moving or skipping the missed workout itself is in the "..." on its own day.
 
-**Plan tab.** Two views. *Plans*: the plan you are on, what comes next, plans of your own, and ten library plans, each filled from the equipment you own, with every day open to change before you use it. A plan starts after the current block or next Monday. *Workouts*: build your own, have one made, the ones you saved, and ready-made ones. Any workout can be started now, put on a day this week, or added to a plan of your own.
+**Plan tab.** Two views. *Plans*: the plan you are on, what comes next, plans of your own, and a library of ten (the one you are on is left out), each filled from the equipment you own, with every day open to change before you use it. A plan starts after the current block or next Monday. Open the plan you are on to change any day of it from next week. This week and past weeks stay as they were, and the changes can be undone. *Workouts*: build your own, have one made, the ones you saved, and ready-made ones. Any workout can be started now, put on a day this week, or added to a plan of your own.
 
 **Navigation.** Three tabs: Today, Plan, Progress. One menu in the same corner of each tab opens as a full screen and holds exercises, equipment, goals, sounds, appearance and backup. The + on Today is for extra sessions. The "..." button only changes what is on screen. Detail slides in from the right, and swiping from the left edge goes back. Picking and swapping happen in sheets. Workout and first-time setup are full screen. Questions are centred pop-ups that all match.
 

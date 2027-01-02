@@ -25,7 +25,7 @@ One app that plans and guides all home training: strength, VO2 max, endurance an
 15. **Workouts run themselves.** Warm-ups, stretches and holds count down and move on. After the last set, the next exercise follows within 10 seconds unless the person taps Wait. Sets of reps are always logged by hand. Back, Pause and Undo stay on screen, and it can be turned off.
 16. **Three tabs and one menu.** Today, Plan and Progress. The menu is a full-width screen that slides in from the right with a back arrow, like every other screen. It holds exercises, equipment, goals, sounds, appearance, backup and import. The + on Today is for extra sessions only. The "..." button only changes what is on screen.
 17. **One suggestion at a time,** after the workout and at the top of its section in Progress. Never on Today or in the middle of a workout.
-18. **Never hidden:** Start, Undo, missed sessions, and a backup reminder on Today when one is due. Missed sessions and the backup reminder are outlined on Today. "Short on time?" is first in the session's "..." menu, which sits beside the session name.
+18. **Never hidden:** Start, Undo, missed sessions, and a backup reminder on Today when one is due. Missed sessions and the backup reminder are outlined on Today. "Short on time?" is first in the session's "..." menu, which sits beside the session name and on the workout card on Today.
 
 ## 2. What the mainstream apps offer
 

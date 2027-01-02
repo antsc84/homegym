@@ -39,11 +39,11 @@ const chips = (all, val, act, label) => `<div class="chips" role="radiogroup" ar
 const L = { view: 'plans', tag: 'All', type: 'All' };
 const used = (p) => p.week.some((r) => r[1] !== 'Rest'); /* a plan left empty is not kept */
 const plansView = () => {
-  const now = planNow(); const next = planNext(); const own = S.plans.filter(used); const l = LIBRARY.filter((p) => L.tag === 'All' || p.tags.includes(L.tag));
-  return `${scene({ img: 'wed', word: now.word, name: 'Your plan', tag: now.line, act: 'myPlan', go: true, cls: 'short', label: `Your plan, ${now.name}. ${now.line}. Open` })}${now.bar}
-    ${S.paused ? '<div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>' : ''}<ul class="list">${link({ label: `Next: ${next.name}`, sub: next.line, act: 'year' })}</ul>
-    <h3 class="sec">Your own plans</h3><ul class="list">${own.map((p) => link({ label: p.name, sub: long(p), act: `planOwn:${S.plans.indexOf(p)}` })).join('')}<li><button class="row act" data-do="planNew"><span class="g">Create a plan</span></button></li></ul>
-    <h3 class="sec">Plan library</h3>${chips(['All', 'Strength', 'Cardio', 'Mobility', 'Short', 'Little equipment'], L.tag, 'libTag', 'Kind of plan')}<div class="shelves">${l.map((p) => tile({ img: p.img, name: p.name, sub: missing(p).length ? `Needs a ${missing(p).join(', ')}` : long(p), act: `planOpen:${p.id}`, badge: isNow(p) ? 'Your plan' : S.year[1].name === p.name ? 'Next' : '' })).join('')}</div>`;
+  const now = planNow(); const next = planNext(); const own = S.plans.filter(used); const l = LIBRARY.filter((p) => !isNow(p) && (L.tag === 'All' || p.tags.includes(L.tag)));
+  return `${scene({ img: 'wed', word: now.word, name: 'Your plan', tag: now.line, act: 'myPlan', more: 'planMenu', cls: 'short', label: `Your plan, ${now.name}. ${now.line}. Open` })}${now.bar}
+    ${S.paused ? '<div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>' : ''}<ul class="list">${link({ label: `Next: ${next.name}`, sub: next.line, act: 'year' })}<li><button class="row act" data-do="planNew"><span class="g">Create a plan</span></button></li></ul>
+    ${own.length ? `<h3 class="sec">Your own plans</h3><ul class="list">${own.map((p) => link({ label: p.name, sub: long(p), act: `planOwn:${S.plans.indexOf(p)}` })).join('')}</ul>` : ''}
+    <h3 class="sec">Plan library</h3>${chips(['All', 'Strength', 'Cardio', 'Mobility', 'Short', 'Little equipment'], L.tag, 'libTag', 'Kind of plan')}<div class="shelves">${l.map((p) => tile({ img: p.img, name: p.name, sub: missing(p).length ? `Needs a ${missing(p).join(', ')}` : long(p), act: `planOpen:${p.id}`, badge: S.year[1].name === p.name ? 'Next' : '' })).join('')}</div>`;
 };
 const TYPES = ['All', 'Strength', 'Intervals', 'Endurance', 'Mobility'];
 const count = (items) => { const n = items.filter((x) => x.ex && !x.iv && EX[x.ex].pattern !== 'Cardio').length; return n ? plural(n, 'exercise') : ''; };
@@ -64,7 +64,7 @@ const lengths = () => { const l = K.week.map(toSession).filter((s) => s.status !
 const planPage = { get title() { return P.name; },
   body: () => { const m = missing(P); const d = trains(K.week); return `${scene({ img: P.img, word: P.word, name: `${P.weeks} weeks`, tag: lengths() ? `${plural(d, 'day')} a week, ${lengths()}` : 'Nothing in it yet', cls: 'short', more: P.own ? 'planMore' : '' })}
     ${P.own ? `<label class="sr" for="pname">Plan name</label><input class="field" id="pname" value="${esc(P.name)}" placeholder="Name">` : `<h2 class="title intro">${esc(P.name)}</h2><p>${esc(P.about)}</p>`}
-    ${m.length ? `<p class="foot needs">Needs a ${m.join(', ')}, which is not in your ${S.loc} equipment.</p>` : ''}${isNow(P) ? '<p class="foot needs">You are on this plan now. Using it again starts a fresh block.</p>' : ''}
+    ${m.length ? `<p class="foot needs">Needs a ${m.join(', ')}, which is not in your ${S.loc} equipment.</p>` : ''}
     ${P.own ? `<p class="gh" style="margin-inline:0">Weeks</p>${seg('Weeks', [4, 8, 12], P.weeks, 'planLen')}` : P.rows ? '' : `<p class="gh" style="margin-inline:0">Days a week</p>${seg('Days a week', [3, 4, 5, 6], K.days, 'kDays')}`}
     ${P.guided ? '' : `<p class="gh" style="margin-inline:0">Minutes a session, at most</p>${seg('Minutes a session', [20, 30, 45, 60], K.min, 'kMin')}`}
     <h3 class="sec">The week</h3><p class="foot mixof">${mixOf()}</p>${weekList(true)}<p class="foot" style="margin-top:10px">Tap a day to change it. Main lifts stay the same so they can progress, and every fourth week is lighter.</p>`; },
@@ -73,14 +73,14 @@ const open = (p) => { P = p; Object.assign(K, { focus: p.focus, days: p.days, mi
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const create = (name, week, from = {}) => { closeSheet(); const p = { own: true, name, word: 'My plan', img: 'gold', focus: from.focus || 'balanced', days: 0, min: from.min || 45, weeks: from.weeks || 8, week }; S.plans.push(p); open(p); };
 /** The plan you are on, as rows that can be edited. */
-const nowRows = () => S.base.map((s, i) => { const d = DOW[i]; if (s.status === 'rest') return [d, 'Rest', '', []]; const items = structuredClone(s.items).map(({ got, next, why, last, ...x }) => x); return [d, nameOf(s), `About ${minutes(items)} min${s.status === 'optional' ? ', optional' : ''}`, [], { ...(s.status === 'optional' ? { status: 'optional' } : {}), kind: s.kind, focus: focusOf(s), items }]; });
+export const nowRows = () => S.base.map((s, i) => { const d = DOW[i]; if (s.status === 'rest') return [d, 'Rest', '', []]; const items = structuredClone(s.items).map(({ got, next, why, last, ...x }) => x); return [d, nameOf(s), `About ${minutes(items)} min${s.status === 'optional' ? ', optional' : ''}`, [], { ...(s.status === 'optional' ? { status: 'optional' } : {}), kind: s.kind, focus: focusOf(s), items }]; });
 document.addEventListener('input', (e) => { if (e.target.id === 'pname') { P.name = K.name = e.target.value.trim() || 'My plan'; } });
 on({
   libView: (v) => { L.view = v; refresh(); top(); }, libTag: (v) => { L.tag = v; refresh(); }, libType: (v) => { L.type = v; refresh(); },
   myPlan: () => push({ title: planNow().name, body: () => { const now = planNow(); return `${scene({ img: 'wed', word: now.word, name: 'Your plan', tag: now.line, cls: 'short', more: 'planMenu' })}${planBody()}`; } }),
   planOpen: (id) => open(LIBRARY.find((p) => p.id === id)), planOwn: (i) => open(S.plans[i]), planLen: (n) => { P.weeks = K.weeks = +n; refresh(); },
   planNew: () => sheet({ title: 'Create a plan', body: () => `<ul class="list">${link({ label: 'Start with an empty week', sub: 'Choose what goes on each day', act: 'planBlank' })}${link({ label: 'Copy the plan you are on', sub: `${planNow().name}, then change what you like`, act: 'planCopy' })}</ul><p class="gh">Or start from the library</p><ul class="list">${LIBRARY.filter((p) => !isNow(p)).map((p) => link({ label: p.name, sub: long(p), act: `planFrom:${p.id}` })).join('')}</ul>` }),
-  planBlank: () => create('My plan', DOW.map((d) => [d, 'Rest', '', []])), planCopy: () => create(`${planNow().name} copy`, nowRows(), { focus: S.year[0].focus, weeks: 12 }),
+  planBlank: () => create('My plan', DOW.map((d) => [d, 'Rest', '', []])), planCopy: () => create(`${planNow().name} copy`, structuredClone(S.rows || nowRows()), { focus: S.year[0].focus, weeks: 12 }),
   planFrom: (id) => { const p = LIBRARY.find((x) => x.id === id); plain({ focus: p.focus, days: p.days, min: p.min, kit: p.kit || null, rows: p.rows || null }); resetWeek(); create(`${p.name} copy`, K.week, p); },
   planMore: () => menu(P.name, [['Make a copy', 'planDup'], ['Delete this plan', 'planDel', 'del']]), planDup: () => { const p = P; pop(true); create(`${p.name} copy`, structuredClone(p.week), p); },
   planDel: () => ask(`Delete ${P.name}?`, S.year[1].name === P.name ? 'It is lined up as your next block. That block stays. Your history stays too.' : 'The plan goes. Your workouts and history stay.', [['Delete', 'planGone', 'danger'], ['Cancel', null]]), planGone: () => { S.plans.splice(S.plans.indexOf(P), 1); pop(); toast('Plan deleted'); },

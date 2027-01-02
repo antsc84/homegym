@@ -54,7 +54,7 @@ const cards = {
 const SCENE = { 'VO2 max': 'tue', Endurance: 'thu', Mobility: 'sat', Rest: 'sun' };
 const LIFTS = { 'Squat and press': 'mon', 'Pull and carry': 'wed', 'Hinge and pull': 'wed', 'Kettlebell complex': 'fri', 'Single leg and hinge': 'fri', 'Lower body': 'fri', 'Press and pull': 'dusk', 'Upper body': 'dusk', 'Whole body, hinge first': 'dusk', 'Hangs and rows': 'dusk', 'Pull-up practice': 'fri' };
 export const pic = (s) => SCENE[s.kind] || LIFTS[focusOf(s)] || 'gold';
-export const scene = ({ img, word, tag, name = '', act, more = '', go = false, cls = '', label }) => `<div class="scene ${cls}" style="background-image:url(scenes/${img}.jpg);--k:${Math.max(5, word.length)}"><span class="word" aria-hidden="true">${esc(word)}</span>${act ? `<button class="cover" data-do="${act}" aria-label="${esc(label)}"></button>` : ''}<span class="tag num">${name ? `<b>${esc(name)}</b>` : ''}${esc(tag)}</span>${go ? `<span class="glass go" aria-hidden="true">${ic('chev')}</span>` : ''}${more ? `<button class="glass" data-do="${more}" aria-label="More for ${esc(word)}">${ic('more')}</button>` : ''}</div>`;
+export const scene = ({ img, word, tag, name = '', act, more = '', cls = '', label }) => `<div class="scene ${cls}" style="background-image:url(scenes/${img}.jpg);--k:${Math.max(5, word.length)}"><span class="word" aria-hidden="true">${esc(word)}</span>${act ? `<button class="cover" data-do="${act}" aria-label="${esc(label)}"></button>` : ''}<span class="tag num">${name ? `<b>${esc(name)}</b>` : ''}${esc(tag)}</span>${more ? `<button class="glass" data-do="${more}" aria-label="More for ${esc(word)}">${ic('more')}</button>` : ''}</div>`;
 const dayScene = (s, cls) => scene({ img: pic(s), word: typeOf(s), cls, tag: `${s.id === S.today ? 'Today' : s.day}${isRest(s) ? '' : s.status === 'done' ? ', done' : s.status === 'missed' ? ', missed' : `, ${minutes(s.items)} min`}`, act: isRest(s) ? '' : `openDay:${s.id}`, more: isRest(s) ? '' : `dayMenu:${s.id}`, label: `${nameOf(s)}, ${s.day}. See the session` });
 const landscapes = {
   head: (r) => (r.id === 'today' ? '<h1 class="lead"><button data-do="week:6">Week 6 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.500 6 6 6-6"/></svg></button></h1>' : `<h1 class="lead">${esc(r.title)}</h1>`),
@@ -120,7 +120,7 @@ function tagOf(s, h) {
   return `${{ today: 'Today, ', done: 'Done, ', missed: 'Missed, ', optional: 'Optional, ' }[s.status] || ''}${mins(s)} min${s.full ? ', shortened' : ''}`;
 }
 /** A day on Today. All of it opens the session, which is where you start. */
-const dayCard = (s, h) => scene({ img: pic(s), word: typeOf(s), name: isRest(s) ? '' : focusOf(s), tag: tagOf(s, h), act: isRest(s) ? '' : `openDay:${s.id}`, go: !isRest(s), cls: 'home', label: `${nameOf(s)}. ${state(s, h)}. Open` });
+const dayCard = (s, h) => scene({ img: pic(s), word: typeOf(s), name: isRest(s) ? '' : focusOf(s), tag: tagOf(s, h), act: isRest(s) ? '' : `openDay:${s.id}`, more: isRest(s) ? '' : `dayMenu:${s.id}`, cls: 'home', label: `${nameOf(s)}. ${state(s, h)}. Open` });
 const mix = {
   head: (r) => (r.id !== 'today' ? `<h1 class="lead">${esc(r.title)}</h1>` : S.paused ? '<h1 class="lead">Today</h1>' : `<div><h1 class="lead">${S.sel === S.today ? 'Today' : `${dayName(S.sel).slice(0, 3)}<span class="rest">${dayName(S.sel).slice(3)}</span>`}</h1><p class="foot num">${dateLine(S.sel)}</p></div>`),
   actions: () => `${S.sel === S.today || S.paused ? '' : `<button class="pill" data-do="pickDay:${S.today}">Today</button>`}${menuButton()}`,
