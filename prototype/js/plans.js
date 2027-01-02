@@ -38,22 +38,26 @@ const chips = (all, val, act, label) => `<div class="chips" role="radiogroup" ar
 /* ---------- the tab ---------- */
 const L = { view: 'plans', tag: 'All', type: 'All' };
 const used = (p) => p.week.some((r) => r[1] !== 'Rest'); /* a plan left empty is not kept */
-const plansView = () => {
-  const now = planNow(); const next = planNext(); const own = S.plans.filter(used); const l = LIBRARY.filter((p) => !isNow(p) && (L.tag === 'All' || p.tags.includes(L.tag)));
+/** The plan you are on comes first, and stays there whichever library is showing. */
+const current = () => { const now = planNow(); const next = planNext();
   return `${scene({ img: 'wed', word: now.word, name: 'Your plan', tag: now.line, act: 'myPlan', more: 'planMenu', cls: 'short', label: `Your plan, ${now.name}. ${now.line}. Open` })}${now.bar}
-    ${S.paused ? '<div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>' : ''}<ul class="list">${link({ label: `Next: ${next.name}`, sub: next.line, act: 'year' })}<li><button class="row act" data-do="planNew"><span class="g">Create a plan</span></button></li></ul>
-    ${own.length ? `<h3 class="sec">Your own plans</h3><ul class="list">${own.map((p) => link({ label: p.name, sub: long(p), act: `planOwn:${S.plans.indexOf(p)}` })).join('')}</ul>` : ''}
-    <h3 class="sec">Plan library</h3>${chips(['All', 'Strength', 'Cardio', 'Mobility', 'Short', 'Little equipment'], L.tag, 'libTag', 'Kind of plan')}<div class="shelves">${l.map((p) => tile({ img: p.img, name: p.name, sub: missing(p).length ? `Needs a ${missing(p).join(', ')}` : long(p), act: `planOpen:${p.id}`, badge: S.year[1].name === p.name ? 'Next' : '' })).join('')}</div>`;
+    ${S.paused ? '<div class="actions"><button class="btn main" data-do="resume">Restart the plan</button></div>' : ''}<ul class="list">${link({ label: `Next: ${next.name}`, sub: next.line, act: 'year' })}</ul>`; };
+const plansView = () => {
+  const own = S.plans.filter(used); const l = LIBRARY.filter((p) => !isNow(p) && (L.tag === 'All' || p.tags.includes(L.tag)));
+  return `<button class="btn main" data-do="planNew">Create a plan</button>
+    ${own.length ? `<h3 class="sec">Your plans</h3><ul class="list">${own.map((p) => link({ label: p.name, sub: long(p), act: `planOwn:${S.plans.indexOf(p)}` })).join('')}</ul>` : ''}
+    <h3 class="sec">Ready-made</h3>${chips(['All', 'Strength', 'Cardio', 'Mobility', 'Short', 'Little equipment'], L.tag, 'libTag', 'Kind of plan')}<div class="shelves">${l.map((p) => tile({ img: p.img, name: p.name, sub: missing(p).length ? `Needs a ${missing(p).join(', ')}` : long(p), act: `planOpen:${p.id}`, badge: S.year[1].name === p.name ? 'Next' : '' })).join('')}</div>`;
 };
 const TYPES = ['All', 'Strength', 'Intervals', 'Endurance', 'Mobility'];
 const count = (items) => { const n = items.filter((x) => x.ex && !x.iv && EX[x.ex].pattern !== 'Cardio').length; return n ? plural(n, 'exercise') : ''; };
 const size = (items) => [`${minutes(items)} min`, count(items)].filter(Boolean).join(', ');
 const workoutsView = () => `<div class="pair"><button class="btn main" data-do="buildStart">Build your own</button><button class="btn" data-do="make">Make me one</button></div>
-    <h3 class="sec">Your workouts</h3>${S.saved.length ? `<ul class="list">${S.saved.map((w, i) => link({ label: w.name, sub: `${typeOf({ kind: kindOf(flat(w.blocks)) })}, about ${w.min} min`, act: `openSaved:${i}` })).join('')}</ul>` : '<p class="empty">Workouts you build or save are kept here. You can start one any time, or put it on a day.</p>'}
+    ${S.saved.length ? `<h3 class="sec">Your workouts</h3><ul class="list">${S.saved.map((w, i) => link({ label: w.name, sub: `${typeOf({ kind: kindOf(flat(w.blocks)) })}, about ${w.min} min`, act: `openSaved:${i}` })).join('')}</ul>` : ''}
     <h3 class="sec">Ready-made</h3>${chips(TYPES, L.type, 'libType', 'Kind of workout')}<div class="shelves">${READY.map((r) => [r, ready(r.id)]).filter(([, w]) => w && (L.type === 'All' || typeOf(w) === L.type)).map(([r, w]) => tile({ img: pic(w), name: focusOf(w), sub: L.type === 'All' ? `${typeOf(w)}, ${minutes(w.items)} min` : size(w.items), act: `wOpen:${r.id}` })).join('')}</div>`;
-export const plansBody = () => `<div class="onview">${seg('Show', [['plans', 'Plans'], ['workouts', 'Workouts']], L.view, 'libView')}</div>${L.view === 'plans' ? plansView() : workoutsView()}`;
-export const showWorkouts = () => { L.view = 'workouts'; L.type = 'All'; popToRoot(); showTab('plan'); };
-const top = () => { const b = $('#tab-plan .body'); if (b) b.scrollTop = 0; };
+export const plansBody = () => `${current()}<section class="lib"><h2 class="title">Library</h2><div class="onview">${seg('Library', [['plans', 'Plans'], ['workouts', 'Workouts']], L.view, 'libView')}</div>${L.view === 'plans' ? plansView() : workoutsView()}</section>`;
+export const showWorkouts = () => { L.view = 'workouts'; L.type = 'All'; popToRoot(); showTab('plan'); toLibrary(); };
+/** Brings the library to the top of the screen. */
+const toLibrary = () => { const b = $('#tab-plan .body'); const l = $('#tab-plan .lib'); if (l) b.scrollTop += l.getBoundingClientRect().top - b.getBoundingClientRect().top - 12; };
 
 /* ---------- one plan ---------- */
 let P = null;
@@ -76,7 +80,7 @@ const create = (name, week, from = {}) => { closeSheet(); const p = { own: true,
 export const nowRows = () => S.base.map((s, i) => { const d = DOW[i]; if (s.status === 'rest') return [d, 'Rest', '', []]; const items = structuredClone(s.items).map(({ got, next, why, last, ...x }) => x); return [d, nameOf(s), `About ${minutes(items)} min${s.status === 'optional' ? ', optional' : ''}`, [], { ...(s.status === 'optional' ? { status: 'optional' } : {}), kind: s.kind, focus: focusOf(s), items }]; });
 document.addEventListener('input', (e) => { if (e.target.id === 'pname') { P.name = K.name = e.target.value.trim() || 'My plan'; } });
 on({
-  libView: (v) => { L.view = v; refresh(); top(); }, libTag: (v) => { L.tag = v; refresh(); }, libType: (v) => { L.type = v; refresh(); },
+  libView: (v) => { L.view = v; refresh(); }, libTag: (v) => { L.tag = v; refresh(); }, libType: (v) => { L.type = v; refresh(); },
   myPlan: () => push({ title: planNow().name, body: () => { const now = planNow(); return `${scene({ img: 'wed', word: now.word, name: 'Your plan', tag: now.line, cls: 'short', more: 'planMenu' })}${planBody()}`; } }),
   planOpen: (id) => open(LIBRARY.find((p) => p.id === id)), planOwn: (i) => open(S.plans[i]), planLen: (n) => { P.weeks = K.weeks = +n; refresh(); },
   planNew: () => sheet({ title: 'Create a plan', body: () => `<ul class="list">${link({ label: 'Start with an empty week', sub: 'Choose what goes on each day', act: 'planBlank' })}${link({ label: 'Copy the plan you are on', sub: `${planNow().name}, then change what you like`, act: 'planCopy' })}</ul><p class="gh">Or start from the library</p><ul class="list">${LIBRARY.filter((p) => !isNow(p)).map((p) => link({ label: p.name, sub: long(p), act: `planFrom:${p.id}` })).join('')}</ul>` }),

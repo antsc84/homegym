@@ -65,7 +65,7 @@ Most sources are store listings, vendor help pages and review blogs, so treat op
 
 **Build your own.** Start blank, from a template or from a past session. Blocks: warm-up, sets, superset, circuit, EMOM, intervals, steady cardio, mobility, cooldown. Every block follows the progression rules.
 
-**Plan tab.** The current plan and block, a library of plans, plans of your own (from an empty week, a copy of the current plan, or a library plan), and workouts: your own, saved and ready-made.
+**Plan tab.** The current plan and what comes next at the top. Below it, one library with a switch between plans and workouts. Each side starts with a way to create one, then yours, then ready-made ones. Plans of your own start from an empty week, a copy of the current plan, or a library plan.
 
 **Plan builder.** Choose a focus, days a week and minutes a session. It proposes a week, explains why in one line per day, and everything is editable.
 
