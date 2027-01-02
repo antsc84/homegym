@@ -37,7 +37,7 @@ These describe the plain design. The Combined design keeps the same flow and cha
 
 **The workout card.** On Today, tapping the card opens the workout. The "..." on it has a shorter version, moving, skipping and, for a missed one, doing it today.
 
-**Calendar marks.** A tick is done, a ring is missed, a dash is skipped and a dot is still to do. Optional and rest days have no mark.
+**Calendar marks.** A tick is done, a ring is missed, a dash is skipped and a dot is still to do. Optional and rest days have no mark. The six-week grid outlines every planned day that was not done: empty for missed, with a dash for skipped. Both count as not done, and tapping the grid lists the dates.
 
 **Missed workouts.** Tapping the missed notice on Today asks one thing: what to do with today's workout. It can move to the first free day, to a day you choose, or be left out this week. The make-up takes today's place, and the day it was missed stays marked as missed. It can be undone until it is done. Moving or skipping the missed workout itself is in the "..." on its own day.
 

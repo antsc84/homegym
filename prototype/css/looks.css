@@ -173,7 +173,9 @@ h3.block5 { margin-bottom: 12px; }
 .grid7 { display: grid !important; grid-template-columns: auto repeat(7, 1fr); gap: 7px 6px; align-items: center; margin: 12px 0; }
 .grid7 i { height: 18px; border-radius: 9px; background: var(--fill); }
 .grid7 .done { background: var(--label); }
-.grid7 .missed { background: none; border: 2px solid var(--label2); }
+.grid7 :is(.missed, .skipped) { background: none; border: 2px solid var(--label); display: grid; place-items: center; }
+.grid7 .skipped::after { content: ""; width: 9px; height: 2.5px; border-radius: 2px; background: var(--label); }
+.off { color: var(--label); }
 .grid7 .now { background: var(--accent); }
 .grid7 .rest { height: 4px; width: 4px; justify-self: center; }
 .grid7 :is(.dow, .wk) { font-size: 12px; color: var(--label2); line-height: 1.2; }
