@@ -200,7 +200,7 @@ export const WEEK = [
     { ex: 'deadlift', sets: 3, n: 9, kg: 20, got: [9, 9, 9], next: 'Next time 10 reps' },
     { ex: 'emom', sets: 1, n: 10, kg: 20, note: '12 swings', got: [10], next: 'Next time 15 swings' },
     { r: 'mon', got: 1 }] },
-  { id: 'tue', kind: 'VO2 max', dow: 'Tue', day: 'Tuesday', date: 29, status: 'missed', min: 23, items: [
+  { id: 'tue', kind: 'VO2 max', dow: 'Tue', day: 'Tuesday', date: 29, /* late: not finished by midnight, so skipped by itself */ status: 'skipped', late: true, min: 23, items: [
     W('warmup'), { ex: 'rowint', iv: [8, 60, 60] }] },
   { id: 'wed', focus: 'Pull and carry', kind: 'Strength', dow: 'Wed', day: 'Wednesday', date: 30, status: 'today', min: 55, items: [
     W('warmup'),
@@ -233,5 +233,5 @@ export const HISTORY = {
 /** Retests: [name, exercise, first result, latest result, weeks between]. */
 export const RETESTS = [['Dead hang', 'hang', 28, 40, 5], ['2 km row', 'row2k', 552, 538, 5]];
 export const BALANCE = [
-  ['Strength', 1, 3, '1 of 3 sessions'], ['VO2 max', 0, 1, 'Tuesday was missed'], ['Endurance', 0, 1, 'Thursday'], ['Mobility', 1, 4, '1 of 4 finishers'],
+  ['Strength', 1, 3, '1 of 3 sessions'], ['VO2 max', 0, 1, 'Tuesday was skipped'], ['Endurance', 0, 1, 'Thursday'], ['Mobility', 1, 4, '1 of 4 finishers'],
 ];

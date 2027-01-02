@@ -23,5 +23,5 @@ A home gym training app (web app, installed from GitHub Pages). Read `docs/brief
 - Saturday, including its mobility, is optional.
 - Pop-ups are centred and match each other. The update pop-up has no "Later".
 - Anything that erases data needs an extra confirmation.
-- Done, missed and upcoming sessions use one consistent layout, wherever they are opened from.
+- Done, skipped and upcoming sessions use one consistent layout, wherever they are opened from.
 - Check light, dark, 320 px wide and large text for every screen.

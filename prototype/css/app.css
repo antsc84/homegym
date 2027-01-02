@@ -177,14 +177,13 @@ button.row:active { opacity: .55; }
 .week [aria-selected="true"] .n { background: var(--label); color: var(--bg); font-weight: 600; }
 .week .s { height: 14px; display: grid; place-items: center; }
 .week .s svg { width: 14px; height: 14px; stroke-width: 3; color: var(--accent-text); }
-.week .s i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--label2); }
 .week .s em { width: 11px; height: 2.5px; border-radius: 2px; background: var(--label2); }
 .week .s b { width: 4px; height: 4px; border-radius: 50%; background: var(--label2); }
 
 /* What needs you, above the exercises */
 .list.notes { margin: 6px 0 20px; border: 1.5px solid var(--label2); border-radius: 20px; padding: 0 14px; }
 .notes .row .g > span:first-child { font-weight: 600; }
-.ring { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid var(--label); }
+.dash { flex: none; width: 13px; height: 3px; border-radius: 2px; background: var(--label); }
 
 /* ---------- sheets, pop-ups, full screen ---------- */
 .shade { position: absolute; inset: 0; background: var(--shade); z-index: 20; animation: fade .25s; }

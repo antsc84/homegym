@@ -25,7 +25,7 @@ One app that plans and guides all home training: strength, VO2 max, endurance an
 15. **Workouts run themselves.** Warm-ups, stretches and holds count down and move on. After the last set, the next exercise follows within 10 seconds unless the person taps Wait. Sets of reps are always logged by hand. Back, Pause and Undo stay on screen, and it can be turned off.
 16. **Three tabs and one menu.** Today, Plan and Progress. The menu is a full-width screen that slides in from the right with a back arrow, like every other screen. It holds exercises, equipment, goals, sounds, appearance, backup and import. The + on Today is for extra sessions only. The "..." button only changes what is on screen.
 17. **One suggestion at a time,** after the workout and at the top of its section in Progress. Never on Today or in the middle of a workout.
-18. **Never hidden:** Start, Undo, missed sessions, and a backup reminder on Today when one is due. Missed sessions and the backup reminder are outlined on Today. "Short on time?" is first in the session's "..." menu, which sits beside the session name and on the workout card on Today.
+18. **Never hidden:** Start, Undo, skipped sessions, and a backup reminder on Today when one is due. Skipped sessions and the backup reminder are outlined on Today. "Short on time?" is first in the session's "..." menu, which sits beside the session name and on the workout card on Today.
 
 ## 2. What the mainstream apps offer
 
@@ -41,11 +41,11 @@ Most sources are store listings, vendor help pages and review blogs, so treat op
 
 ## 3. Rules kept from the current app
 1. The app opens on this week. Today is obvious.
-2. Tap any day to see it. Done, missed and upcoming look the same.
+2. Tap any day to see it. Done, skipped and upcoming look the same.
 3. Hit every set: move up one step. Miss, or call it a grind: repeat. It never steps back by itself.
 4. Lighter weeks: half the sets, no progression.
 5. A swap keeps each exercise's own history.
-6. Missed sessions can be done today, moved or skipped, without guilt. The original day stays marked as missed. Doing it today takes the place of today's workout, which then moves to another day or is left out that week. One tap on the notice opens that choice.
+6. A planned session that is not finished by midnight is skipped automatically. There is no separate "missed" state. It can still be done today or moved, without guilt. The original day stays marked as skipped. A session still running at midnight can be finished and counts for the day it began. Optional sessions, rest days and a paused plan are never skipped this way. Doing it today takes the place of today's workout, which then moves to another day or is left out that week. One tap on the notice opens that choice.
 7. Guided player for anything timed.
 8. Works offline. Your data is yours: free export and import.
 9. Anything destructive needs a typed confirmation.

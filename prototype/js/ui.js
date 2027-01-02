@@ -133,6 +133,7 @@ let lastFocus = [];
 function inertAll() {
   const over = layers.sheets.length || layers.pop;
   $$('.tab, .tabbar, .fab').forEach((x) => { x.inert = !!(layers.full || over); });
+  Object.values(stacks).forEach((l) => l.forEach((s, i) => { if (s.el) s.el.inert = i < l.length - 1; })); // a covered screen cannot be reached
   if (layers.full) layers.full.el.inert = !!over;
   layers.sheets.forEach((s, i) => { s.el.inert = !!layers.pop || i < layers.sheets.length - 1; });
 }

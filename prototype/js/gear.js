@@ -10,7 +10,7 @@ import { weekDays } from './plan.js';
 const bellText = () => { const own = KB_SIZES.filter((k) => S.bells[k]); return own.length ? `${own.map((k) => (S.bells[k] === 2 ? `${k} (two)` : k)).join(', ')} kg` : 'No weights added'; };
 export const sub = (id) => (id === 'kb' ? bellText() : EQ_NOTE[id] || '');
 /** Sessions this week that would need a swap with this kit. */
-const clashes = (kit) => thisWeek().filter((s) => ['today', 'upcoming', 'missed', 'optional'].includes(s.status)).map((s) => [s, s.items.filter((x) => x.ex && !have(x.ex, kit))]).filter(([, l]) => l.length);
+const clashes = (kit) => thisWeek().filter((s) => (['today', 'upcoming', 'optional'].includes(s.status) || (s.late && !s.quiet))).map((s) => [s, s.items.filter((x) => x.ex && !have(x.ex, kit))]).filter(([, l]) => l.length);
 
 export const gearScreen = { title: 'Equipment', group: true, large: true,
   actions: () => `<button class="ib" data-do="locMenu" aria-label="Locations">${ic('more')}</button>`,

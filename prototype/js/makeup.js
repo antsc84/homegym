@@ -1,4 +1,4 @@
-// Doing a missed workout on another day. The day you missed stays missed. The workout takes the place of whatever was on the new day,
+// Doing a skipped workout on another day. The day you skipped stays skipped. The workout takes the place of whatever was on the new day,
 // and you choose whether that one moves or is left out this week.
 import { S, slot, loose } from './state.js';
 import { on, run, refresh, onToday, showTab, popToRoot, sheet, closeSheet, ask, toast, esc, link, nameOf, typeOf, minutes } from './ui.js';
@@ -21,7 +21,7 @@ function put(s, day, as) {
   const d = slot(day); if (S.active === day || !(free(d) || d.status === 'optional')) return spare(s, day, as);
   const old = d.status === 'optional' ? { ...d, ...body(d) } : null; const x = fill(day, s, as); if (old) spare(old, day, { status: 'optional' }); return x;
 }
-/** from: the missed day. to: the day to do it. other: where the workout already on that day goes, or '' to leave it out. */
+/** from: the skipped day. to: the day to do it. other: where the workout already on that day goes, or '' to leave it out. */
 function apply(from, to, other) {
   const m = slot(from); const d = slot(to); back = { from, to, days: [], added: [], name: nameOf(d), busy: other !== undefined };
   if (other === undefined) m.made = put(m, to, { makes: m.day });
@@ -30,7 +30,7 @@ function apply(from, to, other) {
   toast(other ? `${typeOf(m)} is ${same(to)}. ${back.name} is ${same(other)}.` : `${typeOf(m)} is ${same(to)}.`);
 }
 export const canUndo = (s) => back && s === (back.from ? slot(back.from).made : back.put) && ![...back.added, ...back.days.map(([id]) => slot(id))].some((x) => x.status === 'done' || S.active === x.id);
-export const undoNote = () => (!back.from ? (back.busy ? `${back.name} goes back to ${slot(back.to).day}` : 'It comes off this day') : back.busy ? `${back.name} goes back to ${slot(back.to).day}` : `${slot(back.from).day} stays missed`);
+export const undoNote = () => (!back.from ? (back.busy ? `${back.name} goes back to ${slot(back.to).day}` : 'It comes off this day') : back.busy ? `${back.name} goes back to ${slot(back.to).day}` : `${slot(back.from).day} stays skipped`);
 
 /** Puts a workout from the library, or one of yours, on a day this week. over: it takes the place of what is there. */
 export function addTo(w, day, over) {
@@ -39,7 +39,7 @@ export function addTo(w, day, over) {
 }
 
 on({
-  /* a missed workout, on today unless another day is given */
+  /* a skipped workout, on today unless another day is given */
   makeUp(from, day) { const to = typeof day === 'string' ? day : S.today;
     const m = slot(from); const d = slot(to); closeSheet();
     if (S.active === to || free(d) || ['done', 'optional'].includes(d.status)) { apply(from, to); return; }

@@ -173,7 +173,7 @@ h3.block5 { margin-bottom: 12px; }
 .grid7 { display: grid !important; grid-template-columns: auto repeat(7, 1fr); gap: 7px 6px; align-items: center; margin: 12px 0; }
 .grid7 i { height: 18px; border-radius: 9px; background: var(--fill); }
 .grid7 .done { background: var(--label); }
-.grid7 :is(.missed, .skipped) { background: none; border: 2px solid var(--label); display: grid; place-items: center; }
+.grid7 .skipped { background: none; border: 2px solid var(--label); display: grid; place-items: center; }
 .grid7 .skipped::after { content: ""; width: 9px; height: 2.5px; border-radius: 2px; background: var(--label); }
 .off { color: var(--label); }
 .grid7 .now { background: var(--accent); }
@@ -227,7 +227,7 @@ h3.block5 { margin-bottom: 12px; }
 .swiper.day { margin-bottom: 10px; }
 .swiper :is(.tag, .glass) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(28 34 44 / .66); } /* no blur on what moves */
 [data-design="mix"] .week :is(button, .n, .d) { transition: background-color .18s, color .18s; }
-/* the missed notice belongs to today. It folds away, so your numbers glide up instead of jumping */
+/* the skipped notice belongs to today. It folds away, so your numbers glide up instead of jumping */
 .tuck { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s var(--ease), opacity .2s; }
 .tuck > div { min-height: 0; overflow: hidden; }
 .tuck .notes { margin: 6px 0 0; }

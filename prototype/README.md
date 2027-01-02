@@ -35,11 +35,11 @@ These describe the plain design. The Combined design keeps the same flow and cha
 
 **Workout flow.** Warm-ups, stretches and strength holds run and move on by themselves, with 5 to 10 seconds to get ready. Reps are always logged by hand. Timers wait while a menu is open. It can be turned off.
 
-**The workout card.** On Today, tapping the card opens the workout. The "..." on it has a shorter version, moving, skipping and, for a missed one, doing it today.
+**The workout card.** On Today, tapping the card opens the workout. The "..." on it has a shorter version, moving, skipping and, for a skipped one, doing it today.
 
-**Calendar marks.** A tick is done, a ring is missed, a dash is skipped and a dot is still to do. Optional and rest days have no mark. The six-week grid outlines every planned day that was not done: empty for missed, with a dash for skipped. Both count as not done, and tapping the grid lists the dates.
+**Calendar marks.** A tick is done, a dash is skipped and a dot is still to do. Optional and rest days have no mark. The six-week grid outlines every planned day that was not done, with a dash, and tapping the grid lists the dates.
 
-**Missed workouts.** Tapping the missed notice on Today asks one thing: what to do with today's workout. It can move to the first free day, to a day you choose, or be left out this week. The make-up takes today's place, and the day it was missed stays marked as missed. It can be undone until it is done. Moving or skipping the missed workout itself is in the "..." on its own day.
+**Skipped workouts.** A workout not finished by midnight is skipped by itself. There is no separate "missed". It can still be done today or moved to another day. Today keeps a reminder until that happens or you choose "Leave it skipped". Tapping the reminder on Today asks one thing: what to do with today's workout. It can move to the first free day, to a day you choose, or be left out this week. The make-up takes today's place, and the day it was planned for stays marked as skipped. It can be undone until it is done. Moving the skipped workout itself is in the "..." on its own day.
 
 **Plan tab.** Two views. *Plans*: the plan you are on, what comes next, plans of your own, and a library of ten (the one you are on is left out), each filled from the equipment you own, with every day open to change before you use it. A plan starts after the current block or next Monday. Open the plan you are on to change any day of it from next week. This week and past weeks stay as they were, and the changes can be undone. *Workouts*: build your own, have one made, the ones you saved, and ready-made ones. Any workout can be started now, put on a day this week, or added to a plan of your own.
 
@@ -53,7 +53,7 @@ These describe the plain design. The Combined design keeps the same flow and cha
 - `js/progress.js`: Progress, next steps, being stuck, retests
 - `js/plan.js`: any week, the year ahead, pausing, shorter sessions, and turning a chosen plan into a block
 - `js/plans.js`: the Plan tab: your plan, the plan library, your own plans, your workouts and ready-made ones
-- `js/makeup.js`: doing a missed workout on another day, and putting a workout on a day
+- `js/makeup.js`: doing a skipped workout on another day, and putting a workout on a day
 - `js/pager.js`: swiping between days and weeks on Today (Combined design). Both are native scrollers that snap, so the phone does the moving
 - `js/ui.js`: navigation, sheets, pop-ups, shared parts
 - `js/today.js`, `workout.js`, `build.js`, `gear.js`, `library.js`, `block.js`, `setup.js`: the screens
